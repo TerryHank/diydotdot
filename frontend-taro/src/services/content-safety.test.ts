@@ -64,4 +64,15 @@ describe('content safety adapter', () => {
 
     await expect(adapter.checkText('hello', 2)).rejects.toThrow('内容安全检查暂不可用，请稍后重试')
   })
+
+  it('fails closed instead of waiting forever for a cloud operation', async () => {
+    const client = createClient({
+      callFunction: vi.fn(() => new Promise(() => undefined))
+    })
+    const adapter = createContentSafetyAdapter(client, { timeoutMs: 5 })
+
+    await expect(adapter.checkText('hello', 3)).rejects.toThrow(
+      '内容安全检查暂不可用，请稍后重试'
+    )
+  })
 })

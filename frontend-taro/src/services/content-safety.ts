@@ -3,6 +3,8 @@ import { getRuntimeEnv } from '@/utils/runtime-env'
 
 const UNSAFE_CONTENT_MESSAGE = '所发布内容含违规信息'
 const SERVICE_UNAVAILABLE_MESSAGE = '内容安全检查暂不可用，请稍后重试'
+const WEAPP_CONTENT_SAFETY_ENV_ID = 'cloud1-d3g4xt39r26199032'
+const DEFAULT_OPERATION_TIMEOUT_MS = 15_000
 
 interface ContentSafetyResult {
   success?: boolean
@@ -45,6 +47,20 @@ function normalizeFailure(error: unknown): never {
   throw new Error(SERVICE_UNAVAILABLE_MESSAGE)
 }
 
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return Promise.race([
+    promise,
+    new Promise<T>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(SERVICE_UNAVAILABLE_MESSAGE)), timeoutMs)
+    })
+  ]).finally(() => {
+    if (timer) {
+      clearTimeout(timer)
+    }
+  })
+}
+
 function getFileExtension(filePath: string) {
   const match = filePath.toLowerCase().match(/\.(jpe?g|png|bmp|gif|webp)(?:$|\?)/)
   return match?.[1] === 'jpeg' ? 'jpg' : match?.[1] || 'jpg'
@@ -52,30 +68,37 @@ function getFileExtension(filePath: string) {
 
 export function createContentSafetyAdapter(
   client: ContentSafetyCloudClient,
-  options: { now?: () => number; random?: () => string } = {}
+  options: { now?: () => number; random?: () => string; timeoutMs?: number } = {}
 ): ContentSafetyAdapter {
   const now = options.now ?? Date.now
   const random = options.random ?? (() => Math.random().toString(16).slice(2, 10))
+  const timeoutMs = options.timeoutMs ?? DEFAULT_OPERATION_TIMEOUT_MS
 
   return {
     async checkImage(filePath) {
       let fileID = ''
       try {
-        const upload = await client.uploadFile({
-          cloudPath: `content-safety/${now()}-${random()}.${getFileExtension(filePath)}`,
-          filePath
-        })
+        const upload = await withTimeout(
+          client.uploadFile({
+            cloudPath: `content-safety/${now()}-${random()}.${getFileExtension(filePath)}`,
+            filePath
+          }),
+          timeoutMs
+        )
         fileID = upload.fileID
-        const response = await client.callFunction({
-          name: 'checkContentSafety',
-          data: { action: 'image', fileID }
-        })
+        const response = await withTimeout(
+          client.callFunction({
+            name: 'checkContentSafety',
+            data: { action: 'image', fileID }
+          }),
+          timeoutMs
+        )
         assertPassed(response.result)
       } catch (error) {
         normalizeFailure(error)
       } finally {
         if (fileID) {
-          await client.deleteFile(fileID).catch(() => undefined)
+          await withTimeout(client.deleteFile(fileID), Math.min(timeoutMs, 5_000)).catch(() => undefined)
         }
       }
     },
@@ -86,10 +109,13 @@ export function createContentSafetyAdapter(
         return
       }
       try {
-        const response = await client.callFunction({
-          name: 'checkContentSafety',
-          data: { action: 'text', content: normalized, scene }
-        })
+        const response = await withTimeout(
+          client.callFunction({
+            name: 'checkContentSafety',
+            data: { action: 'text', content: normalized, scene }
+          }),
+          timeoutMs
+        )
         assertPassed(response.result)
       } catch (error) {
         normalizeFailure(error)
@@ -104,7 +130,7 @@ function createWeappClient(): ContentSafetyCloudClient | null {
     return null
   }
   if (!cloudInitialized) {
-    cloud.init({ traceUser: true })
+    cloud.init({ env: WEAPP_CONTENT_SAFETY_ENV_ID, traceUser: true })
     cloudInitialized = true
   }
 
@@ -113,7 +139,10 @@ function createWeappClient(): ContentSafetyCloudClient | null {
       return cloud.uploadFile(input)
     },
     async callFunction(input) {
-      return cloud.callFunction(input)
+      return cloud.callFunction({
+        ...input,
+        config: { env: WEAPP_CONTENT_SAFETY_ENV_ID }
+      })
     },
     async deleteFile(fileID) {
       await cloud.deleteFile({ fileList: [fileID] })
