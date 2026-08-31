@@ -99,6 +99,18 @@ function normalizeBleDeviceUuid(name?: string | null) {
   return match?.[1]?.toUpperCase() || ''
 }
 
+function matchesBleDeviceUuid(expected?: string, actual?: string) {
+  const normalizedExpected = expected?.trim().toUpperCase() || ''
+  const normalizedActual = actual?.trim().toUpperCase() || ''
+  return (
+    !normalizedExpected ||
+    normalizedExpected === normalizedActual ||
+    (Math.min(normalizedExpected.length, normalizedActual.length) >= 6 &&
+      (normalizedExpected.endsWith(normalizedActual) ||
+        normalizedActual.endsWith(normalizedExpected)))
+  )
+}
+
 function isWebBluetoothAvailable() {
   return typeof navigator !== 'undefined' && !!navigator.bluetooth
 }
@@ -152,7 +164,7 @@ function isMatchingConnectedDevice(uuid?: string) {
     return true
   }
 
-  return normalizeBleDeviceUuid(bleDevice.name) === uuid
+  return matchesBleDeviceUuid(uuid, normalizeBleDeviceUuid(bleDevice.name))
 }
 
 function resetBluetoothState() {
@@ -486,7 +498,7 @@ async function requestBleDevice(uuid?: string, forcePicker = false) {
 
   if (!forcePicker && bleDevice) {
     const currentUuid = normalizeBleDeviceUuid(bleDevice.name)
-    if (!uuid || currentUuid === uuid) {
+    if (matchesBleDeviceUuid(uuid, currentUuid)) {
       return bleDevice
     }
   }
@@ -580,7 +592,10 @@ async function ensureCharacteristics(uuid?: string) {
     throw new Error('目标蓝牙设备未暴露 GATT 服务')
   }
 
-  const isMatchingDevice = !uuid || normalizeBleDeviceUuid(bleDevice.name) === uuid
+  const isMatchingDevice = matchesBleDeviceUuid(
+    uuid,
+    normalizeBleDeviceUuid(bleDevice.name)
+  )
   if (
     isConnectedV14Device() &&
     imageCharacteristic &&

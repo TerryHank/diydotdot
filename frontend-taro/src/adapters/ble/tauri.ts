@@ -105,6 +105,18 @@ function normalizeDeviceUuid(name?: string | null) {
   return match?.[1]?.toUpperCase() || ''
 }
 
+function matchesDeviceUuid(expected?: string, actual?: string) {
+  const normalizedExpected = expected?.trim().toUpperCase() || ''
+  const normalizedActual = actual?.trim().toUpperCase() || ''
+  return (
+    !normalizedExpected ||
+    normalizedExpected === normalizedActual ||
+    (Math.min(normalizedExpected.length, normalizedActual.length) >= 6 &&
+      (normalizedExpected.endsWith(normalizedActual) ||
+        normalizedActual.endsWith(normalizedExpected)))
+  )
+}
+
 function isTargetDevice(device?: NativeBleDevice | null) {
   return !!device?.name && (
     device.name.startsWith('BeadCraft-') || isBleV14DeviceName(device.name)
@@ -371,13 +383,17 @@ async function findDevice(uuid?: string, forceScan = false) {
   const normalizedUuid = uuid?.trim().toUpperCase()
   let devices = knownDeviceList()
   let matched = normalizedUuid
-    ? devices.find((device) => normalizeDeviceUuid(device.name) === normalizedUuid)
+    ? devices.find((device) =>
+        matchesDeviceUuid(normalizedUuid, normalizeDeviceUuid(device.name))
+      )
     : devices[0]
 
   if (!matched || forceScan) {
     devices = await scanDevices()
     matched = normalizedUuid
-      ? devices.find((device) => normalizeDeviceUuid(device.name) === normalizedUuid)
+      ? devices.find((device) =>
+          matchesDeviceUuid(normalizedUuid, normalizeDeviceUuid(device.name))
+        )
       : devices[0]
   }
 
@@ -396,7 +412,7 @@ async function ensureConnection(uuid?: string) {
   if (
     connectionReady &&
     currentDevice &&
-    (!normalizedUuid || normalizeDeviceUuid(currentDevice.name) === normalizedUuid)
+    matchesDeviceUuid(normalizedUuid, normalizeDeviceUuid(currentDevice.name))
   ) {
     return currentDevice
   }

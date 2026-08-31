@@ -196,7 +196,9 @@ describe('tauriBleAdapter', () => {
     )
 
     const { tauriBleAdapter } = await import('../tauri')
-    await expect(tauriBleAdapter.connectTargetDevice()).resolves.toBe('CB724E')
+    await expect(tauriBleAdapter.connectTargetDevice('ADFF3DCB724E')).resolves.toBe(
+      'CB724E'
+    )
     await expect(tauriBleAdapter.readStatus?.()).resolves.toEqual({
       brightness: 25,
       boardWidth: 104,

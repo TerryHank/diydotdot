@@ -230,7 +230,9 @@ describe('h5BleAdapter.readStatus', () => {
     vi.stubGlobal('navigator', { bluetooth: { requestDevice } })
 
     const { h5BleAdapter } = await import('../h5')
-    await expect(h5BleAdapter.connectTargetDevice()).resolves.toBe('CB724E')
+    await expect(h5BleAdapter.connectTargetDevice('ADFF3DCB724E')).resolves.toBe(
+      'CB724E'
+    )
     await expect(h5BleAdapter.readStatus?.()).resolves.toEqual({
       brightness: 25,
       boardWidth: 104,
@@ -240,7 +242,7 @@ describe('h5BleAdapter.readStatus', () => {
     })
     expect(requestDevice).toHaveBeenCalledWith(
       expect.objectContaining({
-        filters: expect.arrayContaining([{ namePrefix: 'PDD_' }]),
+        filters: expect.arrayContaining([{ name: 'PDD_ADFF3DCB724E' }]),
         optionalServices: expect.arrayContaining([
           '000000fa-0000-1000-8000-00805f9b34fb'
         ])

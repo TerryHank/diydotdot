@@ -35,6 +35,18 @@
   gap: 6PX;
 }
 
+.account-page__title-row,
+.account-heading-actions {
+  align-items: center;
+  display: flex;
+  gap: 10PX;
+  justify-content: space-between;
+}
+
+.account-page__title-row .account-page__title {
+  flex: 1;
+}
+
 .account-page__header { background: var(--v13-surface-strong); }
 .account-card:nth-of-type(odd) { background: var(--v13-surface-blue); }
 .account-card:nth-of-type(even) { background: var(--v13-surface-purple); }
@@ -181,6 +193,15 @@
   padding: 12PX;
 }
 
+.account-list__item--selectable {
+  cursor: pointer;
+}
+
+.account-list__item--selected {
+  border-color: var(--v13-accent);
+  box-shadow: 0 0 0 2PX rgba(184, 99, 19, 0.14);
+}
+
 .account-list__meta {
   flex: 1;
   min-width: 0;
@@ -209,6 +230,8 @@
 
 @media (max-width: 620PX) {
   .account-card__heading,
+  .account-page__title-row,
+  .account-heading-actions,
   .earnings-summary {
     align-items: stretch;
     flex-direction: column;
