@@ -109,4 +109,15 @@ test('pins the cloud runtime dependency used by the deployed function', () => {
     )
   )
   assert.deepEqual(packageJson.dependencies, { 'wx-server-sdk': '4.0.2' })
+
+  const config = JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, '..', 'cloudfunctions', 'checkContentSafety', 'config.json'),
+      'utf8'
+    )
+  )
+  assert.deepEqual(config.permissions.openapi, [
+    'security.msgSecCheck',
+    'security.imgSecCheck'
+  ])
 })
