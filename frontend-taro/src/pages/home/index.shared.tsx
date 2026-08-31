@@ -28,6 +28,10 @@ import { Toolbar } from '@/components/toolbar'
 import { BOARD_SIZE_OPTIONS } from '@/features/pixel-editor/model'
 import { publishCommunityPost } from '@/services/community-service'
 import {
+  assertWeappImageSafe,
+  assertWeappTextSafe
+} from '@/services/content-safety'
+import {
   acknowledgeDeviceAlert,
   reportBleAck,
   reportBleNack,
@@ -429,6 +433,13 @@ export default function HomePage() {
 
     setIsPublishing(true)
     try {
+      await assertWeappTextSafe(
+        [title, options?.description ?? shareDescription, userNickname]
+          .map((value) => value.trim())
+          .filter(Boolean)
+          .join('\n'),
+        3
+      )
       await publishCommunityPost({
         title,
         description: (options?.description ?? shareDescription).trim(),
@@ -572,6 +583,13 @@ export default function HomePage() {
       if (!rawFilePath) {
         showToast('没有获取到可上传的图片')
         return
+      }
+
+      await Taro.showLoading({ title: '内容安全检测中', mask: true })
+      try {
+        await assertWeappImageSafe(rawFilePath)
+      } finally {
+        await hideLoadingSafely(() => Taro.hideLoading())
       }
 
       let filePath = rawFilePath

@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@tarojs/taro', () => ({ default: { cloud: undefined } }))
+vi.mock('@/utils/runtime-env', () => ({ getRuntimeEnv: () => 'h5' }))
+
+import {
+  createContentSafetyAdapter,
+  registerContentSafetyAdapter,
+  type ContentSafetyCloudClient
+} from './content-safety'
+
+function createClient(overrides: Partial<ContentSafetyCloudClient> = {}) {
+  return {
+    uploadFile: vi.fn().mockResolvedValue({ fileID: 'cloud://safe/input.jpg' }),
+    callFunction: vi.fn().mockResolvedValue({
+      result: { success: true, suggest: 'pass' }
+    }),
+    deleteFile: vi.fn().mockResolvedValue(undefined),
+    ...overrides
+  } satisfies ContentSafetyCloudClient
+}
+
+afterEach(() => {
+  registerContentSafetyAdapter(null)
+  vi.restoreAllMocks()
+})
+
+describe('content safety adapter', () => {
+  it('checks an uploaded image and always removes the temporary cloud file', async () => {
+    const client = createClient()
+    const adapter = createContentSafetyAdapter(client, {
+      now: () => 123,
+      random: () => 'fixed'
+    })
+
+    await expect(adapter.checkImage('/tmp/input.jpeg')).resolves.toBeUndefined()
+    expect(client.uploadFile).toHaveBeenCalledWith({
+      cloudPath: 'content-safety/123-fixed.jpg',
+      filePath: '/tmp/input.jpeg'
+    })
+    expect(client.callFunction).toHaveBeenCalledWith({
+      name: 'checkContentSafety',
+      data: { action: 'image', fileID: 'cloud://safe/input.jpg' }
+    })
+    expect(client.deleteFile).toHaveBeenCalledWith('cloud://safe/input.jpg')
+  })
+
+  it.each(['risky', 'review'] as const)('blocks %s content with the required generic message', async (suggest) => {
+    const client = createClient({
+      callFunction: vi.fn().mockResolvedValue({
+        result: { success: false, code: 'UNSAFE_CONTENT', suggest }
+      })
+    })
+    const adapter = createContentSafetyAdapter(client)
+
+    await expect(adapter.checkText('bad content', 3)).rejects.toThrow('所发布内容含违规信息')
+  })
+
+  it('fails closed when the cloud function is unavailable', async () => {
+    const client = createClient({
+      callFunction: vi.fn().mockRejectedValue(new Error('network unavailable'))
+    })
+    const adapter = createContentSafetyAdapter(client)
+
+    await expect(adapter.checkText('hello', 2)).rejects.toThrow('内容安全检查暂不可用，请稍后重试')
+  })
+})

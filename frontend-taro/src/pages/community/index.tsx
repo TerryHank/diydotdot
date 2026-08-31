@@ -11,6 +11,7 @@ import {
   getCommunityPostDetail,
   listCommunityPosts
 } from '@/services/community-service'
+import { assertWeappTextSafe } from '@/services/content-safety'
 import { useUserStore } from '@/store/user-store'
 import { getExportFileName, getExportMimeType } from '@/utils/export'
 import type { CommunityPost, CommunityPostDetail } from '@/types/community'
@@ -114,6 +115,7 @@ export default function CommunityPage() {
 
     setIsSubmittingComment(true)
     try {
+      await assertWeappTextSafe(`${userNickname}\n${commentDraft.trim()}`, 2)
       const detail = await addCommunityComment(selectedPost.id, {
         author_id: userId,
         author_nickname: userNickname,
