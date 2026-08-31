@@ -44,4 +44,14 @@ describe('warehouse store pattern consumption', () => {
       lastDeduction: null
     })
   })
+
+  it('resets all inventory without changing conversion settings', () => {
+    useWarehouseStore.getState().resetInventory()
+    expect(useWarehouseStore.getState()).toMatchObject({
+      quantities: {},
+      lowThreshold: 100,
+      beadsPerGram: 100,
+      lastDeduction: null
+    })
+  })
 })

@@ -4,10 +4,10 @@ import Taro, {
 } from '@tarojs/taro'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, Input, Switch, Text, Textarea, View } from '@tarojs/components'
-import luoxiaoheiOriginal from '@/assets/examples/luoxiaohei_original.jpg'
-import meiliOriginal from '@/assets/examples/meili_original.jpg'
-import ponyOriginal from '@/assets/examples/pony_original.jpg'
-import usachiOriginal from '@/assets/examples/usachi_original.jpg'
+import luoxiaoheiMosaic from '@/assets/examples/luoxiaohei_mosaic.png'
+import meiliMosaic from '@/assets/examples/meili_mosaic.png'
+import ponyMosaic from '@/assets/examples/pony_mosaic.png'
+import usachiMosaic from '@/assets/examples/usachi_mosaic.png'
 import { bleAdapter } from '@/adapters/ble'
 import type { BleKnownDevice } from '@/adapters/ble/types'
 import { fileAdapter } from '@/adapters/file'
@@ -103,32 +103,32 @@ const EXAMPLE_ITEMS: ExampleGalleryItem[] = [
     title: 'Luo Xiaohei',
     subtitle: '黑白留白',
     tone: 'ink',
-    thumbnailUrl: luoxiaoheiOriginal,
-    sourceUrl: luoxiaoheiOriginal
+    thumbnailUrl: luoxiaoheiMosaic,
+    sourceUrl: luoxiaoheiMosaic
   },
   {
     id: 'meili',
     title: 'Meili',
     subtitle: '柔和肤色',
     tone: 'rose',
-    thumbnailUrl: meiliOriginal,
-    sourceUrl: meiliOriginal
+    thumbnailUrl: meiliMosaic,
+    sourceUrl: meiliMosaic
   },
   {
     id: 'pony',
     title: 'Pony',
     subtitle: '高饱和撞色',
     tone: 'sky',
-    thumbnailUrl: ponyOriginal,
-    sourceUrl: ponyOriginal
+    thumbnailUrl: ponyMosaic,
+    sourceUrl: ponyMosaic
   },
   {
     id: 'usachi',
     title: 'Usachi',
     subtitle: '糖果浅色系',
     tone: 'mint',
-    thumbnailUrl: usachiOriginal,
-    sourceUrl: usachiOriginal
+    thumbnailUrl: usachiMosaic,
+    sourceUrl: usachiMosaic
   }
 ]
 
@@ -261,6 +261,12 @@ export default function HomePage() {
 
   const toastMessage = useUIStore((state) => state.toastMessage)
   const isPairSheetOpen = useUIStore((state) => state.isPairSheetOpen)
+
+  useEffect(() => {
+    if (Taro.getCurrentInstance().router?.params?.openConnection === '1') {
+      void handleOpenPairSheet()
+    }
+  }, [])
   const isSettingsSheetOpen = useUIStore((state) => state.isSettingsSheetOpen)
   const hasPattern = hasGeneratedPattern(pixelMatrix)
 

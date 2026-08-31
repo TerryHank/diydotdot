@@ -9,9 +9,12 @@ import {
 import { analyzePatternInventory } from '@/features/bead-warehouse/model'
 import { usePatternStore } from '@/store/pattern-store'
 import { useWarehouseStore } from '@/store/warehouse-store'
+import { useUserStore } from '@/store/user-store'
 import './index.scss'
 
 export default function WarehousePage() {
+  const isLoggedIn = useUserStore((state) => state.isLoggedIn)
+  const nickname = useUserStore((state) => state.nickname)
   const colors = usePatternStore((state) => state.fullPaletteList)
   const colorSummary = usePatternStore((state) => state.colorSummary)
   const loadPalette = usePatternStore((state) => state.loadPalette)
@@ -39,8 +42,16 @@ export default function WarehousePage() {
     <View className='warehouse-page warehouse-page--weapp'>
       <ScrollView className='warehouse-page__scroll' scrollY>
         <V14WarehouseLanding
-          onFeature={setFeature}
-          onLogin={() => void Taro.navigateTo({ url: '/pages/account/index' })}
+          onFeature={(nextFeature) => {
+            if (!isLoggedIn) {
+              void Taro.navigateTo({ url: '/pages/auth/index?next=%2Fpages%2Fwarehouse%2Findex' })
+              return
+            }
+            setFeature(nextFeature)
+          }}
+          loggedIn={isLoggedIn}
+          nickname={nickname}
+          onLogin={() => void Taro.navigateTo({ url: isLoggedIn ? '/pages/user-profile/index' : '/pages/auth/index?next=%2Fpages%2Fwarehouse%2Findex' })}
         />
       </ScrollView>
 

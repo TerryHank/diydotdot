@@ -6,6 +6,9 @@ export default defineAppConfig({
     'pages/materials/index',
     'pages/community/index',
     'pages/profile/index',
+    'pages/auth/index',
+    'pages/user-profile/index',
+    'pages/settings/index',
     'pages/account/index',
     'pages/tool/index'
   ],

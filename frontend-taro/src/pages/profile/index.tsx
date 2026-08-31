@@ -6,11 +6,13 @@ import deviceIcon from '@/assets/v14/profile/device.png'
 import disclaimerIcon from '@/assets/v14/profile/disclaimer.png'
 import languageIcon from '@/assets/v14/profile/language.png'
 import loginAvatar from '@/assets/v14/profile/not-logged-in.png'
+import brandLogo from '@/assets/v13/home/logo.png'
 import permissionIcon from '@/assets/v14/profile/permission.png'
 import shareCodeIcon from '@/assets/v14/profile/share-code.png'
 import updateIcon from '@/assets/v14/profile/update.png'
 import { useHistoryStore } from '@/store/history-store'
 import { usePatternStore } from '@/store/pattern-store'
+import { useUserStore } from '@/store/user-store'
 import './index.scss'
 
 interface ProfileMenuItem {
@@ -23,15 +25,9 @@ interface ProfileMenuItem {
 }
 
 export default function ProfilePage() {
-  async function handleLanguage() {
-    const result = await Taro.showActionSheet({
-      alertText: '选择语言',
-      itemList: ['简体中文', 'English']
-    }).catch(() => null)
-    if (result?.tapIndex === 1) {
-      Taro.showToast({ title: 'English 界面将在后续版本开放', icon: 'none' })
-    }
-  }
+  const isLoggedIn = useUserStore((state) => state.isLoggedIn)
+  const nickname = useUserStore((state) => state.nickname)
+  const avatarPath = useUserStore((state) => state.avatarPath)
 
   async function handleClearScreen() {
     const result = await Taro.showModal({
@@ -44,30 +40,6 @@ export default function ProfilePage() {
     usePatternStore.getState().clear()
     useHistoryStore.getState().clearHistory()
     Taro.showToast({ title: '已清空', icon: 'success' })
-  }
-
-  async function handleShareCode() {
-    await Taro.showShareMenu({
-      withShareTicket: true,
-      menus: ['shareAppMessage', 'shareTimeline']
-    })
-    Taro.showToast({ title: '请使用右上角分享给好友或朋友圈', icon: 'none' })
-  }
-
-  async function handlePermissions() {
-    if (typeof Taro.openSetting !== 'function') {
-      Taro.showToast({ title: '当前环境不支持权限设置', icon: 'none' })
-      return
-    }
-    await Taro.openSetting()
-  }
-
-  async function handleDisclaimer() {
-    await Taro.showModal({
-      title: '免责声明',
-      content: '用户上传或发布的图片应合法合规。系统会进行内容安全检测，违规内容将无法发布。',
-      showCancel: false
-    })
   }
 
   function handleUpdate() {
@@ -85,37 +57,37 @@ export default function ProfilePage() {
   }
 
   const menuItems: ProfileMenuItem[] = [
-    { key: 'language', label: '语言', icon: languageIcon, showChevron: true, onClick: handleLanguage },
+    { key: 'language', label: '语言', icon: languageIcon, showChevron: true, onClick: () => Taro.navigateTo({ url: '/pages/settings/index?section=language' }) },
     { key: 'clear', label: '清空屏幕', icon: clearIcon, onClick: handleClearScreen },
     {
       key: 'device',
       label: '设备信息',
       icon: deviceIcon,
       showChevron: true,
-      onClick: () => Taro.navigateTo({ url: '/pages/account/index' })
+      onClick: () => Taro.navigateTo({ url: '/pages/settings/index?section=device' })
     },
     {
       key: 'share-code',
       label: '识别分享口令',
       icon: shareCodeIcon,
       showChevron: true,
-      onClick: handleShareCode
+      onClick: () => Taro.navigateTo({ url: '/pages/settings/index?section=share-token' })
     },
     {
       key: 'permission',
       label: '权限检查',
       icon: permissionIcon,
       showChevron: true,
-      onClick: handlePermissions
+      onClick: () => Taro.navigateTo({ url: '/pages/settings/index?section=permission' })
     },
     {
       key: 'disclaimer',
       label: '免责声明',
       icon: disclaimerIcon,
       showChevron: true,
-      onClick: handleDisclaimer
+      onClick: () => Taro.navigateTo({ url: '/pages/settings/index?section=disclaimer' })
     },
-    { key: 'update', label: '检查更新', icon: updateIcon, trailing: 'V14.2.6', onClick: handleUpdate }
+    { key: 'update', label: '检查更新', icon: updateIcon, trailing: 'V14.2.7', onClick: handleUpdate }
   ]
 
   return (
@@ -124,10 +96,10 @@ export default function ProfilePage() {
         <View className='profile-page__content'>
           <View
             className='profile-login'
-            onClick={() => void Taro.navigateTo({ url: '/pages/account/index' })}
+            onClick={() => void Taro.navigateTo({ url: isLoggedIn ? '/pages/user-profile/index' : '/pages/auth/index' })}
           >
-            <Image className='profile-login__avatar' mode='aspectFit' src={loginAvatar} />
-            <Text className='profile-login__text'>登录/注册</Text>
+            <Image className='profile-login__avatar' mode='aspectFill' src={avatarPath || (isLoggedIn ? brandLogo : loginAvatar)} />
+            <Text className='profile-login__text'>{isLoggedIn ? nickname : '登录/注册'}</Text>
           </View>
 
           <View className='profile-menu'>
@@ -149,7 +121,7 @@ export default function ProfilePage() {
             ))}
           </View>
 
-          <View className='profile-disclaimer-link' onClick={() => void handleDisclaimer()}>
+          <View className='profile-disclaimer-link' onClick={() => void Taro.navigateTo({ url: '/pages/settings/index?section=disclaimer' })}>
             <Text>已阅读并同意《免责声明》</Text>
           </View>
         </View>

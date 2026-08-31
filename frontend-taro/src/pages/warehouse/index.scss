@@ -1,6 +1,8 @@
-.warehouse-page { min-height: 100vh; background: #fff7e2; color: #342619; }
+.warehouse-page { min-height: 100vh; color: #6f421c; background: #fff8ed; }
 .warehouse-page__scroll { height: 100vh; }
+.warehouse-page--landing { padding-bottom: 170rpx; }
 .warehouse-page--weapp { background: #fff8ed; }
+
 .warehouse-mini-sheet { position: fixed; z-index: 1700; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
 .warehouse-mini-sheet__mask { position: absolute; inset: 0; background: rgba(64, 43, 24, .52); }
 .warehouse-mini-sheet__panel { position: relative; z-index: 1; width: min(750rpx, 720PX); min-height: 58vh; padding: 30rpx 34rpx 50rpx; border: 5rpx solid #c87825; border-radius: 44rpx 44rpx 0 0; background: #fff8ed; }
@@ -12,57 +14,89 @@
 .warehouse-mini-row text:last-child { color: #815020; text-align: right; }
 .warehouse-mini-row--warning { border-color: #e28a36; background: #fff1d8; }
 .warehouse-mini-sheet__empty { display: block; margin-top: 160rpx; color: #815020; font-size: 28rpx; text-align: center; }
-.warehouse-page__content { box-sizing: border-box; max-width: 900PX; margin: 0 auto; padding: 28PX 20PX 120PX; }
-.warehouse-page__heading > span { color: #b35b13; font-size: 12PX; font-weight: 900; }
-.warehouse-page__heading h1 { margin: 4PX 0; font-size: 30PX; }
-.warehouse-page__heading p { margin: 0 0 18PX; color: #75563a; }
-.warehouse-summary { display: grid; grid-template-columns: repeat(3, auto 1fr); gap: 6PX 10PX; align-items: baseline; padding: 16PX; border-radius: 18PX; background: #ffe5ae; }
-.warehouse-summary strong { color: #9a4b0d; font-size: 24PX; }
-.warehouse-summary span { color: #75563a; font-size: 12PX; }
-.warehouse-adjust, .warehouse-filters { display: flex; flex-wrap: wrap; gap: 9PX; align-items: center; margin-top: 14PX; padding: 14PX; border: 1PX solid #e0b77f; border-radius: 18PX; background: #fff; }
-.warehouse-pattern { margin-top: 14PX; padding: 14PX; border: 1PX solid #e0b77f; border-radius: 18PX; background: #fff; }
-.warehouse-pattern__heading { display: flex; justify-content: space-between; gap: 12PX; align-items: center; }
-.warehouse-pattern__heading span { color: #b35b13; font-size: 12PX; font-weight: 800; }
-.warehouse-pattern__heading h2 { margin: 3PX 0 0; font-size: 18PX; }
-.warehouse-pattern__actions { display: flex; gap: 8PX; }
-.warehouse-pattern__actions button { min-height: 38PX; padding: 8PX 11PX; border: 1PX solid #d9ac73; border-radius: 11PX; background: #fffaf0; color: #7a430e; font-weight: 700; }
-.warehouse-pattern__actions button:last-child { border-color: #9a4b0d; background: #9a4b0d; color: #fff; }
-.warehouse-pattern__actions button:disabled { opacity: .45; }
-.warehouse-pattern__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160PX, 1fr)); gap: 8PX; margin-top: 12PX; }
-.warehouse-pattern__list article { display: grid; grid-template-columns: 24PX 1fr auto; gap: 3PX 7PX; align-items: center; padding: 9PX; border: 1PX solid #bbdfbd; border-radius: 12PX; background: #f2fbf2; }
-.warehouse-pattern__list article.is-short { border-color: #f1b56f; background: #fff5e6; }
-.warehouse-pattern__list article > span { width: 24PX; height: 24PX; grid-row: span 2; border: 1PX solid rgba(52, 38, 25, .18); border-radius: 7PX; }
-.warehouse-pattern__list article small { color: #75563a; font-size: 10PX; }
-.warehouse-pattern__list article b { grid-column: 3; grid-row: 1 / span 2; color: #397443; font-size: 12PX; }
-.warehouse-pattern__list article.is-short b { color: #b45309; }
-.warehouse-pattern > p { margin: 12PX 0 0; color: #75563a; }
-.warehouse-adjust h2 { flex-basis: 100%; margin: 0; font-size: 18PX; }
-.warehouse-control, .warehouse-file { box-sizing: border-box; min-height: 40PX; padding: 9PX 11PX; border: 1PX solid #d9ac73; border-radius: 11PX; background: #fffaf0; color: #342619; }
-.warehouse-adjust__label { display: flex; gap: 6PX; align-items: center; color: #75563a; font-size: 12PX; }
-.warehouse-adjust__label .warehouse-control { width: 86PX; }
-.warehouse-file { position: relative; overflow: hidden; font-weight: 700; }
-.warehouse-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.warehouse-adjust [role='status'] { flex-basis: 100%; margin: 0; color: #9a4b0d; font-weight: 700; }
-.warehouse-filters > .warehouse-control:first-child { min-width: 210PX; flex: 1; }
-.warehouse-list { display: grid; gap: 9PX; margin-top: 14PX; }
-.warehouse-list--grid { grid-template-columns: repeat(auto-fill, minmax(140PX, 1fr)); }
-.warehouse-color { display: grid; grid-template-columns: 28PX 1fr; gap: 4PX 8PX; align-items: center; padding: 12PX; border: 1PX solid #e0b77f; border-radius: 14PX; background: #fff; }
-.warehouse-list--list .warehouse-color { grid-template-columns: 28PX 70PX 1fr 90PX 70PX; }
-.warehouse-color__swatch { width: 28PX; height: 28PX; grid-row: span 2; border: 1PX solid rgba(52, 38, 25, .18); border-radius: 8PX; }
-.warehouse-color span, .warehouse-color small { color: #75563a; font-size: 11PX; }
-.warehouse-color b { color: #7a430e; }
-.warehouse-color--low { border-color: #f59e0b; }
-.warehouse-color--out { border-color: #d1d5db; opacity: .72; }
-@media (max-width: 640PX) {
-  .warehouse-summary { grid-template-columns: auto 1fr; }
-  .warehouse-adjust > .warehouse-control,
-  .warehouse-adjust > .warehouse-file,
-  .warehouse-filters > .warehouse-control { flex-basis: 100%; width: 100%; }
-  .warehouse-adjust > .warehouse-adjust__label { flex-basis: 100%; justify-content: space-between; }
-  .warehouse-adjust > .warehouse-adjust__label .warehouse-control { width: auto; flex: 1; }
-  .warehouse-list--list .warehouse-color { grid-template-columns: 28PX 55PX 1fr; }
-  .warehouse-list--list .warehouse-color b, .warehouse-list--list .warehouse-color small { grid-column: 3; }
-  .warehouse-pattern__heading { align-items: stretch; flex-direction: column; }
-  .warehouse-pattern__actions { flex-wrap: wrap; }
-  .warehouse-pattern__actions button { flex: 1; }
+
+.warehouse-screen-scroll { height: calc(100vh - 154rpx); }
+.warehouse-screen-scroll input,
+.warehouse-screen-scroll select,
+.warehouse-screen-scroll button { box-sizing: border-box; min-height: 72rpx; padding: 0 20rpx; border: 3rpx solid #c87825; border-radius: 16rpx; background: #fffaf3; color: #5e3a1c; font-size: 24rpx; }
+
+.warehouse-stats { display: grid; padding: 20rpx; grid-template-columns: repeat(3, 1fr); gap: 14rpx; border: 4rpx solid #c87825; border-radius: 24rpx; background: #f6d9a6; }
+.warehouse-stats > view { display: flex; min-height: 104rpx; align-items: center; justify-content: center; flex-direction: column; border-radius: 18rpx; background: #fffaf3; }
+.warehouse-stats text:first-child { color: #9f571d; font-size: 30rpx; font-weight: 850; }
+.warehouse-stats text:last-child { margin-top: 6rpx; font-size: 21rpx; }
+.warehouse-search { width: 100%; margin-top: 20rpx; }
+.warehouse-filter-row { display: grid; margin-top: 14rpx; grid-template-columns: 1fr 1fr; gap: 14rpx; }
+.warehouse-filter-row select { width: 100%; }
+.warehouse-mode-row { display: grid; overflow: hidden; margin-top: 14rpx; grid-template-columns: repeat(3, 1fr); border: 3rpx solid #c87825; border-radius: 16rpx; background: #fff; }
+.warehouse-mode-row text { display: flex; min-height: 66rpx; align-items: center; justify-content: center; border-right: 2rpx solid #edd0a8; font-size: 23rpx; }
+.warehouse-mode-row text:last-child { border-right: 0; }
+.warehouse-message { display: block; margin: 18rpx 0; padding: 14rpx 18rpx; border-radius: 14rpx; background: #fff0d4; color: #9a4d18; font-size: 23rpx; line-height: 1.5; }
+.warehouse-color-grid { display: grid; margin-top: 18rpx; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12rpx; }
+.warehouse-color-grid > view { display: grid; min-width: 0; padding: 14rpx; grid-template-columns: 36rpx 1fr; gap: 5rpx 9rpx; align-items: center; border: 3rpx solid #dba768; border-radius: 16rpx; background: #fffaf3; }
+.warehouse-color-grid > view > view { width: 34rpx; height: 34rpx; grid-row: span 2; border: 2rpx solid rgba(67, 45, 24, .15); border-radius: 8rpx; }
+.warehouse-color-grid > view text:nth-child(2) { font-size: 25rpx; font-weight: 850; }
+.warehouse-color-grid > view text:nth-child(3),
+.warehouse-color-grid > view text:nth-child(4) { overflow: hidden; color: #94643b; font-size: 19rpx; text-overflow: ellipsis; white-space: nowrap; }
+.warehouse-color-grid > view.is-low { border-color: #e08a2f; background: #fff1d7; }
+.warehouse-color-grid > view.is-out { border-color: #d4c5b5; opacity: .72; }
+.warehouse-color-grid.is-list { grid-template-columns: 1fr; }
+.warehouse-color-grid.is-list > view { grid-template-columns: 40rpx 100rpx 1fr 110rpx; }
+.warehouse-color-grid.is-list > view > view { grid-row: auto; }
+.warehouse-inventory-footer { position: sticky; bottom: 0; display: grid; margin-top: 22rpx; padding: 16rpx 0 8rpx; grid-template-columns: 1fr 76rpx 1fr; gap: 12rpx; background: linear-gradient(transparent, #fff8ed 26%); }
+.warehouse-inventory-footer button:first-child { background: #f4c36f; font-weight: 800; }
+.warehouse-empty { display: block; padding: 100rpx 20rpx; color: #9a704b; text-align: center; }
+
+.warehouse-pattern-summary { display: flex; padding: 24rpx; align-items: center; justify-content: space-between; border: 4rpx solid #c87825; border-radius: 22rpx; background: #f6d9a6; }
+.warehouse-pattern-summary text:first-child { font-size: 26rpx; font-weight: 800; }
+.warehouse-pattern-summary text:last-child { color: #985a23; font-size: 23rpx; }
+.warehouse-requirements { display: flex; margin-top: 18rpx; flex-direction: column; gap: 10rpx; }
+.warehouse-requirements > view { display: grid; min-height: 74rpx; padding: 0 18rpx; grid-template-columns: 36rpx 70rpx 1fr 1fr 90rpx; align-items: center; gap: 10rpx; border: 3rpx solid #b9d9ad; border-radius: 15rpx; background: #f3faec; font-size: 21rpx; }
+.warehouse-requirements > view.is-short { border-color: #e29849; background: #fff0d7; }
+.warehouse-requirements > view > view { width: 34rpx; height: 34rpx; border-radius: 8rpx; }
+.warehouse-requirements > view text:last-child { color: #397743; font-weight: 800; text-align: right; }
+.warehouse-requirements > view.is-short text:last-child { color: #b1581f; }
+
+.warehouse-top-actions { display: grid; grid-template-columns: 1fr 180rpx; gap: 12rpx; }
+.warehouse-top-actions input { width: 100%; }
+.warehouse-top-actions button { background: #f4c36f; font-weight: 750; }
+.warehouse-select-tools { display: flex; margin-top: 14rpx; padding: 0 6rpx; align-items: center; justify-content: space-between; font-size: 22rpx; }
+.warehouse-select-tools text:not(:first-child) { color: #a95b20; text-decoration: underline; }
+.warehouse-adjust-colors { display: grid; max-height: 430rpx; margin-top: 14rpx; padding: 12rpx; grid-template-columns: repeat(3, 1fr); gap: 10rpx; overflow-y: auto; border: 3rpx solid #c87825; border-radius: 20rpx; background: #fffaf3; }
+.warehouse-adjust-colors > view { display: grid; min-width: 0; padding: 10rpx; grid-template-columns: 32rpx 1fr 26rpx; gap: 4rpx 7rpx; align-items: center; border: 2rpx solid #e3bc8b; border-radius: 12rpx; }
+.warehouse-adjust-colors > view.is-selected { border-color: #bb671f; background: #f8d99f; }
+.warehouse-adjust-colors > view > view { width: 30rpx; height: 30rpx; grid-row: span 2; border-radius: 7rpx; }
+.warehouse-adjust-colors > view text:nth-child(2) { font-weight: 800; }
+.warehouse-adjust-colors > view text:nth-child(3) { color: #94643b; font-size: 18rpx; }
+.warehouse-adjust-colors > view text:last-child { grid-column: 3; grid-row: 1 / span 2; color: #a8581d; font-weight: 900; }
+.warehouse-adjust-panel { margin-top: 18rpx; padding: 24rpx; border: 4rpx solid #c87825; border-radius: 24rpx; background: #f4c36f; }
+.warehouse-section-title { display: block; margin: 12rpx 0; font-size: 27rpx; font-weight: 850; }
+.warehouse-segments { display: grid; overflow: hidden; grid-template-columns: repeat(3, 1fr); border: 3rpx solid #b96a22; border-radius: 14rpx; background: #fffaf3; }
+.warehouse-segments text { display: flex; min-height: 62rpx; align-items: center; justify-content: center; border-right: 2rpx solid #dfb47f; }
+.warehouse-segments text:last-child { border-right: 0; }
+.warehouse-segments text.is-active { background: #b9661e; color: #fff; font-weight: 800; }
+.warehouse-adjust-panel > input { width: 100%; margin-top: 18rpx; background: #fff; }
+.warehouse-quantity-buttons { display: grid; margin-top: 12rpx; grid-template-columns: repeat(5, 1fr); gap: 8rpx; }
+.warehouse-quantity-buttons button { min-height: 58rpx; padding: 0 4rpx; font-size: 19rpx; }
+
+.warehouse-import-card { background: #fffaf3; }
+.warehouse-import-card > text { display: block; margin-top: 10rpx; font-size: 23rpx; line-height: 1.5; }
+.warehouse-import-actions { display: grid; margin-top: 20rpx; grid-template-columns: 1fr 1fr; gap: 12rpx; }
+.warehouse-import-actions label { position: relative; display: flex; min-height: 72rpx; align-items: center; justify-content: center; overflow: hidden; border: 3rpx solid #c87825; border-radius: 16rpx; background: #f4c36f; font-size: 24rpx; font-weight: 750; }
+.warehouse-import-actions label input { position: absolute; inset: 0; opacity: 0; }
+.warehouse-manual-row { display: grid; margin-top: 16rpx; grid-template-columns: 1fr 1fr 112rpx; gap: 10rpx; }
+.warehouse-manual-row > * { width: 100%; }
+.warehouse-import-summary { display: grid; margin-top: 16rpx; padding: 18rpx; grid-template-columns: repeat(4, 1fr); align-items: center; border: 3rpx solid #c87825; border-radius: 18rpx; background: #f6d9a6; text-align: center; }
+.warehouse-import-summary text:nth-child(odd) { color: #9f571d; font-size: 30rpx; font-weight: 850; }
+.warehouse-import-preview { max-height: 500rpx; margin-top: 16rpx; overflow-y: auto; border: 3rpx solid #d9ad79; border-radius: 16rpx; background: #fff; }
+.warehouse-import-preview > view { display: flex; min-height: 62rpx; padding: 0 20rpx; align-items: center; justify-content: space-between; border-bottom: 2rpx solid #f0dcc4; }
+.warehouse-import-footer { display: grid; position: sticky; bottom: 0; margin-top: 18rpx; padding: 18rpx 0; grid-template-columns: 1fr 1fr; gap: 12rpx; background: #fff8ed; }
+.warehouse-import-footer button:first-child { background: #f4c36f; }
+
+.warehouse-settings-card { margin-bottom: 18rpx; background: #fffaf3; }
+.warehouse-settings-card > view { display: grid; grid-template-columns: 120rpx 1fr 60rpx; gap: 12rpx; align-items: center; }
+.warehouse-settings-card input { width: 100%; text-align: center; }
+
+@media (max-width: 420PX) {
+  .warehouse-color-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .warehouse-adjust-colors { grid-template-columns: repeat(2, 1fr); }
 }

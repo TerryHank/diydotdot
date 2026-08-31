@@ -41,6 +41,7 @@ export interface WarehouseState extends PersistedWarehouse {
   importValues: (values: Record<string, number>) => void
   consumePattern: (requirements: PatternInventoryRequirement[]) => boolean
   undoLastDeduction: () => boolean
+  resetInventory: () => void
   setLowThreshold: (value: number) => void
   setBeadsPerGram: (value: number) => void
 }
@@ -96,6 +97,11 @@ export const useWarehouseStore = create<WarehouseState>((set) => ({
     })
     return restored
   },
+  resetInventory: () => set((state) => {
+    const quantities: Record<string, number> = {}
+    persist({ ...state, quantities, lastDeduction: null })
+    return { quantities, lastDeduction: null }
+  }),
   setLowThreshold: (value) => set((state) => {
     const lowThreshold = Math.max(0, Math.round(value || 0))
     persist({ ...state, lowThreshold })

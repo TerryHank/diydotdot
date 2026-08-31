@@ -9,7 +9,18 @@ import {
 const USER_PROFILE_STORAGE_KEY = 'pixeldoodle:user-profile'
 const USER_ID_STORAGE_KEY = 'pixeldoodle:user-id'
 
-function createDefaultProfile(): UserProfile {
+export type AppLanguage = 'zh-CN' | 'en'
+
+interface PersistedUserProfile extends UserProfile {
+  isLoggedIn: boolean
+  username: string
+  email: string
+  phone: string
+  avatarPath: string
+  language: AppLanguage
+}
+
+function createDefaultProfile(): PersistedUserProfile {
   const id = ensurePersistedString(USER_ID_STORAGE_KEY, 'user')
   const nickname = `像素玩家${id.slice(-4)}`
 
@@ -18,33 +29,86 @@ function createDefaultProfile(): UserProfile {
     nickname,
     avatarSeed: nickname,
     bio: '用 DIY拼豆生成拼豆图案',
-    autoShareToCommunity: false
+    autoShareToCommunity: false,
+    isLoggedIn: false,
+    username: '',
+    email: '',
+    phone: '',
+    avatarPath: '',
+    language: 'zh-CN'
   }
 }
 
-const persistedProfile = readPersistedState<UserProfile | null>(
+const persistedProfile = readPersistedState<Partial<PersistedUserProfile> | null>(
   USER_PROFILE_STORAGE_KEY,
   null
 )
 
-const initialProfile = persistedProfile ?? createDefaultProfile()
+const initialProfile: PersistedUserProfile = {
+  ...createDefaultProfile(),
+  ...persistedProfile
+}
 
-function persist(profile: UserProfile) {
+function persist(profile: PersistedUserProfile) {
   writePersistedState(USER_PROFILE_STORAGE_KEY, profile)
 }
 
-export interface UserStoreState extends UserProfile {
+export interface UserStoreState extends PersistedUserProfile {
+  login: (username: string) => void
+  register: (username: string, nickname?: string) => void
+  logout: () => void
+  deactivate: () => void
   setNickname: (nickname: string) => void
   setBio: (bio: string) => void
+  setEmail: (email: string) => void
+  setPhone: (phone: string) => void
+  setAvatarPath: (path: string) => void
+  setLanguage: (language: AppLanguage) => void
   setAutoShareToCommunity: (enabled: boolean) => void
 }
 
 export const useUserStore = create<UserStoreState>((set, get) => ({
   ...initialProfile,
+  login: (username) => set(() => {
+    const normalizedUsername = username.trim()
+    const nextProfile: PersistedUserProfile = {
+      ...get(),
+      isLoggedIn: true,
+      username: normalizedUsername || get().username || `user${get().id.slice(-4)}`
+    }
+    persist(nextProfile)
+    return nextProfile
+  }),
+  register: (username, nickname) => set(() => {
+    const normalizedUsername = username.trim()
+    const normalizedNickname = nickname?.trim() || normalizedUsername
+    const nextProfile: PersistedUserProfile = {
+      ...get(),
+      isLoggedIn: true,
+      username: normalizedUsername,
+      nickname: normalizedNickname,
+      avatarSeed: normalizedNickname
+    }
+    persist(nextProfile)
+    return nextProfile
+  }),
+  logout: () => set(() => {
+    const nextProfile: PersistedUserProfile = {
+      ...get(),
+      isLoggedIn: false
+    }
+    persist(nextProfile)
+    return nextProfile
+  }),
+  deactivate: () => set(() => {
+    const nextProfile = createDefaultProfile()
+    persist(nextProfile)
+    return nextProfile
+  }),
   setNickname: (nickname) => {
     const nextNickname = nickname.trim() || createDefaultProfile().nickname
     set(() => {
-      const nextProfile: UserProfile = {
+      const nextProfile: PersistedUserProfile = {
         ...get(),
         nickname: nextNickname,
         avatarSeed: nextNickname
@@ -55,16 +119,36 @@ export const useUserStore = create<UserStoreState>((set, get) => ({
   },
   setBio: (bio) =>
     set(() => {
-      const nextProfile: UserProfile = {
+      const nextProfile: PersistedUserProfile = {
         ...get(),
         bio: bio.trim()
       }
       persist(nextProfile)
       return nextProfile
     }),
+  setEmail: (email) => set(() => {
+    const nextProfile: PersistedUserProfile = { ...get(), email: email.trim() }
+    persist(nextProfile)
+    return nextProfile
+  }),
+  setPhone: (phone) => set(() => {
+    const nextProfile: PersistedUserProfile = { ...get(), phone: phone.trim() }
+    persist(nextProfile)
+    return nextProfile
+  }),
+  setAvatarPath: (avatarPath) => set(() => {
+    const nextProfile: PersistedUserProfile = { ...get(), avatarPath }
+    persist(nextProfile)
+    return nextProfile
+  }),
+  setLanguage: (language) => set(() => {
+    const nextProfile: PersistedUserProfile = { ...get(), language }
+    persist(nextProfile)
+    return nextProfile
+  }),
   setAutoShareToCommunity: (enabled) =>
     set(() => {
-      const nextProfile: UserProfile = {
+      const nextProfile: PersistedUserProfile = {
         ...get(),
         autoShareToCommunity: enabled
       }

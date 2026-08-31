@@ -10,6 +10,8 @@ export type WarehouseFeature = 'inventory' | 'counting' | 'shortage'
 interface V14WarehouseLandingProps {
   onFeature: (feature: WarehouseFeature) => void
   onLogin: () => void
+  loggedIn?: boolean
+  nickname?: string
 }
 
 const FEATURES = [
@@ -33,7 +35,7 @@ const FEATURES = [
   }
 ] as const
 
-export function V14WarehouseLanding({ onFeature, onLogin }: V14WarehouseLandingProps) {
+export function V14WarehouseLanding({ onFeature, onLogin, loggedIn = false, nickname = '' }: V14WarehouseLandingProps) {
   return (
     <View className='v14-warehouse-landing'>
       <Image className='v14-warehouse-landing__background' mode='widthFix' src={warehouseBackground} />
@@ -53,7 +55,7 @@ export function V14WarehouseLanding({ onFeature, onLogin }: V14WarehouseLandingP
           ))}
         </View>
         <View className='v14-warehouse-landing__login' onClick={onLogin}>
-          <Text>注册/登录</Text>
+          <Text>{loggedIn ? `${nickname || '已登录'} · 账号资料` : '注册/登录'}</Text>
         </View>
       </View>
     </View>

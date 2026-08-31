@@ -15,6 +15,7 @@ import { buildPatternStateFromHistory } from '@/features/pixel-editor/history'
 import { filterLocalGallery } from '@/features/local-gallery/model'
 import { useHistoryStore } from '@/store/history-store'
 import { usePatternStore } from '@/store/pattern-store'
+import { createPatternShareToken } from '@/services/share-token'
 import type { PatternHistoryEntry } from '@/types/community'
 import './index.scss'
 
@@ -41,6 +42,7 @@ export default function LocalGalleryPage() {
   const [selectedId, setSelectedId] = useState('')
   const [editingTitle, setEditingTitle] = useState('')
   const [isRenaming, setIsRenaming] = useState(false)
+  const [shareToken, setShareToken] = useState('')
 
   const visibleEntries = useMemo(() => {
     const minSize = SIZE_RANGE_OPTIONS[minSizeIndex].value
@@ -72,11 +74,15 @@ export default function LocalGalleryPage() {
 
   async function shareEntry(entry: PatternHistoryEntry) {
     usePatternStore.setState(buildPatternStateFromHistory(entry))
-    await Taro.showShareMenu({
-      withShareTicket: true,
-      menus: ['shareAppMessage', 'shareTimeline']
-    })
-    Taro.showToast({ title: '已准备作品，请从右上角分享', icon: 'none' })
+    const token = createPatternShareToken(entry)
+    setShareToken(token)
+    await Taro.setClipboardData({ data: token }).catch(() => undefined)
+    if (process.env.TARO_ENV !== 'h5') {
+      await Taro.showShareMenu({
+        withShareTicket: true,
+        menus: ['shareAppMessage', 'shareTimeline']
+      }).catch(() => undefined)
+    }
   }
 
   function openEntry(entry: PatternHistoryEntry) {
@@ -188,6 +194,21 @@ export default function LocalGalleryPage() {
               onClick={() => void continueEditing(selectedEntry)}
             >
               <Text>进入拼豆</Text>
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {shareToken ? (
+        <View className='local-share-token'>
+          <View className='local-share-token__mask' onClick={() => setShareToken('')} />
+          <View className='local-share-token__panel'>
+            <Text className='local-share-token__title'>分享口令已生成</Text>
+            <Text className='local-share-token__hint'>好友复制口令后，可在“我的 → 识别分享口令”中导入图纸。</Text>
+            <Input aria-label='生成的分享口令' value={shareToken} onInput={() => undefined} />
+            <View className='local-share-token__actions'>
+              <View onClick={() => setShareToken('')}><Text>关闭</Text></View>
+              <View onClick={() => void Taro.setClipboardData({ data: shareToken }).then(() => Taro.showToast({ title: '口令已复制', icon: 'success' })).catch(() => undefined)}><Text>复制口令</Text></View>
             </View>
           </View>
         </View>

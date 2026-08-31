@@ -27,6 +27,8 @@
   height: 160rpx;
 }
 
+.profile-login__avatar > img { border-radius: 50%; }
+
 .profile-login__avatar > img,
 .profile-menu__icon > img {
   top: 0 !important;

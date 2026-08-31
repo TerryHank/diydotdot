@@ -436,6 +436,12 @@ export default function HomePageH5() {
 
   const toastMessage = useUIStore((state) => state.toastMessage)
   const isPairSheetOpen = useUIStore((state) => state.isPairSheetOpen)
+
+  useEffect(() => {
+    if (Taro.getCurrentInstance().router?.params?.openConnection === '1') {
+      void handleOpenPairSheet()
+    }
+  }, [])
   const isSettingsSheetOpen = useUIStore((state) => state.isSettingsSheetOpen)
 
   useEffect(() => {
