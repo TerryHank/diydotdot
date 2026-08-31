@@ -84,7 +84,9 @@
 .warehouse-import-actions label { position: relative; display: flex; min-height: 72rpx; align-items: center; justify-content: center; overflow: hidden; border: 3rpx solid #c87825; border-radius: 16rpx; background: #f4c36f; font-size: 24rpx; font-weight: 750; }
 .warehouse-import-actions label input { position: absolute; inset: 0; opacity: 0; }
 .warehouse-manual-row { display: grid; margin-top: 16rpx; grid-template-columns: 1fr 1fr 112rpx; gap: 10rpx; }
-.warehouse-manual-row > * { width: 100%; }
+.warehouse-manual-row > input,
+.warehouse-manual-row > select,
+.warehouse-manual-row > button { width: 100%; }
 .warehouse-import-summary { display: grid; margin-top: 16rpx; padding: 18rpx; grid-template-columns: repeat(4, 1fr); align-items: center; border: 3rpx solid #c87825; border-radius: 18rpx; background: #f6d9a6; text-align: center; }
 .warehouse-import-summary text:nth-child(odd) { color: #9f571d; font-size: 30rpx; font-weight: 850; }
 .warehouse-import-preview { max-height: 500rpx; margin-top: 16rpx; overflow-y: auto; border: 3rpx solid #d9ad79; border-radius: 16rpx; background: #fff; }
