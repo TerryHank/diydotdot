@@ -1,4 +1,7 @@
-import Taro from '@tarojs/taro'
+import Taro, {
+  useShareAppMessage,
+  useShareTimeline
+} from '@tarojs/taro'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, Input, Switch, Text, Textarea, View } from '@tarojs/components'
 import luoxiaoheiOriginal from '@/assets/examples/luoxiaohei_original.jpg'
@@ -177,6 +180,16 @@ function getWeappMenuButtonRect(): WeappMenuButtonRect | null {
 }
 
 export default function HomePage() {
+  useShareAppMessage(() => ({
+    title: 'DIY拼豆｜把照片变成拼豆图',
+    path: '/pages/home/index'
+  }))
+
+  useShareTimeline(() => ({
+    title: 'DIY拼豆｜把照片变成拼豆图',
+    query: ''
+  }))
+
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const localGenerationCanvasNodeRef = useRef<WeappLocalCanvasNode | null>(null)
   const localGenerationCanvasContextRef = useRef<CanvasRenderingContext2D | null>(null)
