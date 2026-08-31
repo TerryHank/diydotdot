@@ -18,14 +18,18 @@ vi.mock('@/components/app-tab-bar', () => ({
 import MaterialsPageH5 from './index.h5'
 
 describe('materials H5 page', () => {
-  it('renders search, source, category and six-board controls', () => {
+  it('renders the v14 cloud-material filters and advanced controls', () => {
     const html = renderToStaticMarkup(<MaterialsPageH5 />)
-    expect(html).toContain('全尺寸拼豆素材库')
+    expect(html).toContain('云素材')
+    expect(html).toContain('推荐')
+    expect(html).toContain('最近')
+    expect(html).toContain('按图纸尺寸筛选')
+    expect(html).toContain('104×104')
+    expect(html).toContain('不限')
     expect(html).toContain('搜索素材')
     expect(html).toContain('全部来源')
     expect(html).toContain('全部分类')
     expect(html).toContain('104 × 74')
     expect(html).toContain('搜索历史')
-    expect(html).toContain('收藏到本地图册')
   })
 })

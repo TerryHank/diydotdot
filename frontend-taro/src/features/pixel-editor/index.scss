@@ -1,0 +1,301 @@
+.pixel-editor-weapp {
+  display: flex;
+  padding: 38rpx 32rpx 180rpx;
+  gap: 36rpx;
+  flex-direction: column;
+  background: linear-gradient(180deg, #f8dfb2, #fff8ed 62%, #f5d297);
+}
+
+.pixel-editor-weapp__header {
+  position: relative;
+  display: grid;
+  min-height: 320rpx;
+  grid-template-columns: 112rpx minmax(0, 1fr) 144rpx;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.pixel-editor-weapp__back,
+.pixel-editor-weapp__save {
+  width: 112rpx;
+  height: 112rpx;
+}
+
+.pixel-editor-weapp__back image,
+.pixel-editor-weapp__save image {
+  width: 100%;
+  height: 100%;
+}
+
+.pixel-editor-weapp__heading-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pixel-editor-weapp__eyebrow {
+  color: #aa671b;
+  font-size: 28rpx;
+  font-weight: 800;
+  letter-spacing: 2rpx;
+}
+
+.pixel-editor-weapp__title {
+  color: #75400e;
+  font-size: 64rpx;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pixel-editor-weapp__save-area {
+  display: flex;
+  min-height: 260rpx;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20rpx;
+}
+
+.pixel-editor-weapp__send {
+  color: #fff;
+  font-size: 24rpx;
+  font-weight: 800;
+  text-align: center;
+}
+
+.pixel-editor-weapp__warehouse {
+  display: flex;
+  min-width: 126rpx;
+  min-height: 54rpx;
+  padding: 0 16rpx;
+  align-items: center;
+  justify-content: center;
+  border: 3rpx solid #9c6221;
+  border-radius: 999rpx;
+  background: #fff4d5;
+  color: #75400e;
+  font-size: 22rpx;
+  font-weight: 800;
+}
+
+.pixel-editor-weapp__viewport {
+  min-height: 720rpx;
+  padding: 28rpx;
+  border: 7rpx solid #bf701a;
+  border-radius: 44rpx;
+  background-color: #fff8e8;
+  background-image: linear-gradient(45deg, rgba(231, 184, 104, 0.22) 25%, transparent 25%), linear-gradient(-45deg, rgba(231, 184, 104, 0.22) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(231, 184, 104, 0.22) 75%), linear-gradient(-45deg, transparent 75%, rgba(231, 184, 104, 0.22) 75%);
+  background-position: 0 0, 0 20rpx, 20rpx -20rpx, -20rpx 0;
+  background-size: 40rpx 40rpx;
+}
+
+.pixel-editor-weapp__viewport .canvas-container,
+.pixel-editor-weapp__viewport .preview-section {
+  min-height: 650rpx;
+}
+
+.pixel-editor-weapp__viewport .pattern-canvas {
+  border: 2rpx solid rgba(117, 64, 14, 0.34);
+  border-radius: 4rpx;
+  box-shadow: 0 20rpx 44rpx rgba(103, 57, 12, 0.13);
+}
+
+.pixel-editor-weapp__correction,
+.pixel-editor-weapp__palette-panel,
+.pixel-editor-weapp__toolbar-scroll {
+  padding: 28rpx;
+  border: 7rpx solid #bf701a;
+  border-radius: 40rpx;
+  background: #f6c36e;
+}
+
+.pixel-editor-weapp__correction {
+  background: #ffd982;
+}
+
+.pixel-editor-weapp__section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.pixel-editor-weapp__section-title,
+.pixel-editor-weapp__section-hint {
+  display: block;
+}
+
+.pixel-editor-weapp__section-title {
+  color: #62401e;
+  font-size: 34rpx;
+  font-weight: 800;
+}
+
+.pixel-editor-weapp__section-hint {
+  margin-top: 8rpx;
+  color: #8a5a29;
+  font-size: 22rpx;
+  line-height: 1.45;
+}
+
+.pixel-editor-weapp__selection-count {
+  flex: 0 0 auto;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: #ffb35f;
+  color: #703b0e;
+  font-size: 22rpx;
+  font-weight: 800;
+}
+
+.pixel-editor-weapp__correction-actions {
+  display: flex;
+  margin-top: 20rpx;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.pixel-editor-weapp__correction-actions > view,
+.pixel-editor-weapp__apply-palette {
+  display: flex;
+  min-height: 58rpx;
+  padding: 0 18rpx;
+  align-items: center;
+  justify-content: center;
+  border: 3rpx solid #db9d55;
+  border-radius: 16rpx;
+  background: #fff1c7;
+  color: #663d17;
+  font-size: 22rpx;
+  font-weight: 750;
+}
+
+.pixel-editor-weapp__correction-actions .is-danger {
+  border-color: #c96855;
+  color: #9b291c;
+}
+
+.pixel-editor-weapp__correction-actions .is-disabled,
+.pixel-editor-weapp__tool.is-disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.pixel-editor-weapp__palette-actions {
+  display: grid;
+  margin-top: 24rpx;
+  grid-template-columns: minmax(0, 1fr) 150rpx;
+  gap: 16rpx;
+}
+
+.pixel-editor-weapp__palette-picker,
+.pixel-editor-weapp__apply-palette {
+  display: flex;
+  min-height: 74rpx;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pixel-editor-weapp__palette-picker {
+  padding: 0 24rpx;
+  border: 4rpx solid #b87121;
+  border-radius: 18rpx;
+  background: #fff7dd;
+  color: #654217;
+  font-size: 26rpx;
+}
+
+.pixel-editor-weapp__apply-palette {
+  background: #fff;
+}
+
+.pixel-editor-weapp__swatches {
+  height: 390rpx;
+  margin-top: 24rpx;
+}
+
+.pixel-editor-weapp__swatch-grid {
+  display: grid;
+  padding-right: 10rpx;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14rpx;
+}
+
+.pixel-editor-weapp__swatch {
+  display: flex;
+  min-width: 0;
+  padding: 8rpx;
+  align-items: center;
+  flex-direction: column;
+  border: 4rpx solid rgba(255, 255, 255, 0.78);
+  border-radius: 20rpx;
+  background: #fff4c5;
+  color: #64748b;
+  font-size: 20rpx;
+}
+
+.pixel-editor-weapp__swatch.is-active {
+  border-color: #48dda4;
+  background: #fbff8c;
+  box-shadow: 0 0 0 4rpx #48dda4;
+}
+
+.pixel-editor-weapp__swatch-color {
+  width: 100%;
+  height: 86rpx;
+  margin-bottom: 6rpx;
+  border: 2rpx solid rgba(15, 23, 42, 0.12);
+  border-radius: 14rpx;
+}
+
+.pixel-editor-weapp__toolbar-scroll {
+  width: 100%;
+  height: 286rpx;
+  padding: 24rpx;
+  white-space: nowrap;
+}
+
+.pixel-editor-weapp__toolbar {
+  display: flex;
+  width: 1120rpx;
+  height: 232rpx;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  gap: 18rpx 22rpx;
+}
+
+.pixel-editor-weapp__tool {
+  display: inline-flex;
+  width: 112rpx;
+  height: 104rpx;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2rpx;
+  border-radius: 20rpx;
+  color: #66482b;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.pixel-editor-weapp__tool.is-active {
+  background: rgba(255, 255, 255, 0.72);
+  color: #126e9a;
+}
+
+.pixel-editor-weapp__tool image,
+.pixel-editor-weapp__tool-glyph {
+  display: flex;
+  width: 82rpx;
+  height: 82rpx;
+  align-items: center;
+  justify-content: center;
+}
+
+.pixel-editor-weapp__tool-glyph {
+  border: 4rpx solid #fff;
+  border-radius: 18rpx;
+  background: #929292;
+  color: #fff;
+  font-size: 44rpx;
+}

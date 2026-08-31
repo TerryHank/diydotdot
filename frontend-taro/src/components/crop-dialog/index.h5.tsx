@@ -9,6 +9,21 @@ import {
   type RefObject,
   type TouchEvent
 } from 'react'
+import photoPrimaryActiveIcon from '@/assets/v14/import-photo/primary-active.png'
+import photoPrimaryIcon from '@/assets/v14/import-photo/primary.png'
+import photoSetColorActiveIcon from '@/assets/v14/import-photo/set-color-active.png'
+import photoSetColorIcon from '@/assets/v14/import-photo/set-color.png'
+import photoWhiteLightActiveIcon from '@/assets/v14/import-photo/white-light-active.png'
+import photoWhiteLightIcon from '@/assets/v14/import-photo/white-light.png'
+import pixelBackIcon from '@/assets/v14/import-pixel/back.png'
+import cropAfterImage from '@/assets/v14/import-pixel/crop-after.png'
+import cropBeforeImage from '@/assets/v14/import-pixel/crop-before.png'
+import downIcon from '@/assets/v14/import-pixel/down.png'
+import leftIcon from '@/assets/v14/import-pixel/left.png'
+import rightIcon from '@/assets/v14/import-pixel/right.png'
+import upIcon from '@/assets/v14/import-pixel/up.png'
+import zoomInIcon from '@/assets/v14/import-pixel/zoom-in.png'
+import zoomOutIcon from '@/assets/v14/import-pixel/zoom-out.png'
 import { getCalibrationGridBackgroundSize } from '@/features/image-calibration/model'
 import { buildFixedBoardPreviewLayout } from '@/features/image-calibration/preview-layout'
 import type { ColorSummaryItem, PaletteColor, PixelMatrix } from '@/types/api'
@@ -301,8 +316,10 @@ export function CropDialogH5({
     <div id='crop-dialog' className='modal modal-crop' style={{ display: open ? 'flex' : 'none' }}>
       <div className='modal-content modal-content-crop import-workflow'>
         <header className='import-workflow__header'>
-          <button aria-label='返回上一步' type='button' onClick={step === 'guide' ? onCancel : onPrevious}>←</button>
-          <h3>{step === 'correction' ? '色号校对' : title}</h3>
+          <button aria-label='返回上一步' type='button' onClick={step === 'guide' ? onCancel : onPrevious}>
+            <img src={pixelBackIcon} alt='' />
+          </button>
+          <h3>{step === 'correction' ? '色号校对' : step === 'result' && importMode === 'photo' ? '拼豆模式' : title}</h3>
           <button aria-label='关闭导入流程' type='button' onClick={onCancel}>×</button>
         </header>
 
@@ -322,6 +339,13 @@ export function CropDialogH5({
             </section>
             <section className='import-workflow__choose-card'>
               <strong>步骤1/3：选择图纸</strong>
+              <p>拖动蓝框调整范围（自动吸附网格），尽可能裁掉素材以外的部分。</p>
+              <p className='is-warning'>不要包含图纸坐标轴数字区域</p>
+              <div className='import-workflow__crop-examples'>
+                <img src={cropAfterImage} alt='裁剪前示例' />
+                <span>→</span>
+                <img src={cropBeforeImage} alt='裁剪后示例' />
+              </div>
               <button type='button' onClick={onChooseFile}>手机相册 / 选择文件</button>
             </section>
           </main>
@@ -351,18 +375,18 @@ export function CropDialogH5({
                 <section>
                   <strong>位置微调</strong>
                   <div className='import-workflow__dpad'>
-                    <button aria-label='向上微调' type='button' onClick={() => onNudge(0, -1)}>↑</button>
-                    <button aria-label='向左微调' type='button' onClick={() => onNudge(-1, 0)}>←</button>
-                    <button aria-label='向下微调' type='button' onClick={() => onNudge(0, 1)}>↓</button>
-                    <button aria-label='向右微调' type='button' onClick={() => onNudge(1, 0)}>→</button>
+                    <button aria-label='向上微调' type='button' onClick={() => onNudge(0, -1)}><img src={upIcon} alt='' /></button>
+                    <button aria-label='向左微调' type='button' onClick={() => onNudge(-1, 0)}><img src={leftIcon} alt='' /></button>
+                    <button aria-label='向下微调' type='button' onClick={() => onNudge(0, 1)}><img src={downIcon} alt='' /></button>
+                    <button aria-label='向右微调' type='button' onClick={() => onNudge(1, 0)}><img src={rightIcon} alt='' /></button>
                   </div>
                 </section>
                 <section>
                   <strong>单格大小微调</strong>
                   <div className='import-workflow__size-control'>
-                    <button aria-label='缩小网格单格' disabled={zoom <= 1} type='button' onClick={() => onZoomChange(zoom - 0.05)}>−</button>
+                    <button aria-label='缩小网格单格' disabled={zoom <= 1} type='button' onClick={() => onZoomChange(zoom - 0.05)}><img src={zoomOutIcon} alt='' /></button>
                     <span>{zoom.toFixed(2)}</span>
-                    <button aria-label='放大网格单格' disabled={zoom >= 3} type='button' onClick={() => onZoomChange(zoom + 0.05)}>＋</button>
+                    <button aria-label='放大网格单格' disabled={zoom >= 3} type='button' onClick={() => onZoomChange(zoom + 0.05)}><img src={zoomInIcon} alt='' /></button>
                   </div>
                   <button className='import-workflow__reset' type='button' onClick={onReset}>复位</button>
                 </section>
@@ -402,6 +426,16 @@ export function CropDialogH5({
                   <div className='import-workflow__choice-strip'>
                     {(['natural', 'vivid', 'soft'] as const).map((style) => (
                       <button key={style} className={colorStyle === style ? 'is-selected' : ''} type='button' onClick={() => onColorStyleChange(style)}>
+                        <img
+                          src={
+                            style === 'natural'
+                              ? colorStyle === style ? photoPrimaryActiveIcon : photoPrimaryIcon
+                              : style === 'vivid'
+                                ? colorStyle === style ? photoSetColorActiveIcon : photoSetColorIcon
+                                : colorStyle === style ? photoWhiteLightActiveIcon : photoWhiteLightIcon
+                          }
+                          alt=''
+                        />
                         {{ natural: '默认', vivid: '鲜艳', soft: '柔和' }[style]}
                       </button>
                     ))}

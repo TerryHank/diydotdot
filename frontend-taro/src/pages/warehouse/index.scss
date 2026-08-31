@@ -1,4 +1,17 @@
 .warehouse-page { min-height: 100vh; background: #fff7e2; color: #342619; }
+.warehouse-page__scroll { height: 100vh; }
+.warehouse-page--weapp { background: #fff8ed; }
+.warehouse-mini-sheet { position: fixed; z-index: 1700; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
+.warehouse-mini-sheet__mask { position: absolute; inset: 0; background: rgba(64, 43, 24, .52); }
+.warehouse-mini-sheet__panel { position: relative; z-index: 1; width: min(750rpx, 720PX); min-height: 58vh; padding: 30rpx 34rpx 50rpx; border: 5rpx solid #c87825; border-radius: 44rpx 44rpx 0 0; background: #fff8ed; }
+.warehouse-mini-sheet__header { display: flex; align-items: center; justify-content: space-between; color: #75400e; font-size: 36rpx; font-weight: 850; }
+.warehouse-mini-sheet__header text:last-child { font-size: 54rpx; font-weight: 400; }
+.warehouse-mini-sheet__list { height: 48vh; margin-top: 24rpx; }
+.warehouse-mini-row { display: grid; min-height: 70rpx; margin-bottom: 12rpx; padding: 0 20rpx; grid-template-columns: 42rpx 80rpx minmax(0, 1fr); align-items: center; gap: 16rpx; border: 3rpx solid #e0b77f; border-radius: 16rpx; background: #fff; }
+.warehouse-mini-row > view { width: 40rpx; height: 40rpx; border: 2rpx solid rgba(52, 38, 25, .18); border-radius: 10rpx; }
+.warehouse-mini-row text:last-child { color: #815020; text-align: right; }
+.warehouse-mini-row--warning { border-color: #e28a36; background: #fff1d8; }
+.warehouse-mini-sheet__empty { display: block; margin-top: 160rpx; color: #815020; font-size: 28rpx; text-align: center; }
 .warehouse-page__content { box-sizing: border-box; max-width: 900PX; margin: 0 auto; padding: 28PX 20PX 120PX; }
 .warehouse-page__heading > span { color: #b35b13; font-size: 12PX; font-weight: 900; }
 .warehouse-page__heading h1 { margin: 4PX 0; font-size: 30PX; }

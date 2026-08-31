@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import Taro from '@tarojs/taro'
 import { AppTabBar } from '@/components/app-tab-bar'
+import {
+  V14WarehouseLanding,
+  type WarehouseFeature
+} from '@/components/v14-warehouse-landing'
 import { fileAdapter } from '@/adapters/file'
 import {
   buildInventoryCsv,
@@ -121,9 +125,19 @@ export default function WarehousePageH5() {
     if (undoLastDeduction()) setMessage('已撤销上一次作品库存扣减')
   }
 
+  function openWarehouseFeature(feature: WarehouseFeature) {
+    if (feature === 'shortage') setStatus('low')
+    else setStatus('all')
+    document.getElementById('warehouse-dashboard')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
   return (
     <main className='warehouse-page'>
-      <div className='warehouse-page__content'>
+      <V14WarehouseLanding
+        onFeature={openWarehouseFeature}
+        onLogin={() => void Taro.navigateTo({ url: '/pages/account/index' })}
+      />
+      <div id='warehouse-dashboard' className='warehouse-page__content'>
         <header className='warehouse-page__heading'>
           <span>离线库存管理</span>
           <h1>豆仓</h1>

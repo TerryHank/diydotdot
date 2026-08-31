@@ -25,7 +25,19 @@ import { ProfileAvatar } from '@/components/profile-avatar'
 import { SettingsSheet } from '@/components/settings-sheet'
 import { ToastHost } from '@/components/toast-host'
 import { Toolbar } from '@/components/toolbar'
-import { BOARD_SIZE_OPTIONS } from '@/features/pixel-editor/model'
+import { V14ImportGuide } from '@/components/v14-import-guide'
+import {
+  V13CreationSetup,
+  V13EditorQuickTools,
+  V13HomeLanding
+} from '@/components/v13-home'
+import {
+  BOARD_SIZE_OPTIONS,
+  buildPixelColorSummary,
+  countPlacedBeads,
+  createEmptyPixelMatrix
+} from '@/features/pixel-editor/model'
+import { PixelEditorWeapp } from '@/features/pixel-editor'
 import { publishCommunityPost } from '@/services/community-service'
 import {
   assertWeappImageSafe,
@@ -122,6 +134,8 @@ const EXAMPLE_ITEMS: ExampleGalleryItem[] = [
 
 const LOCAL_GENERATION_CANVAS_ID = 'local-generation-canvas'
 
+type WeappHomeStage = 'landing' | 'setup' | 'tool'
+
 type WeappLocalCanvasNode = HTMLCanvasElement & {
   width: number
   height: number
@@ -208,6 +222,10 @@ export default function HomePage() {
   const [shareTitle, setShareTitle] = useState('')
   const [shareDescription, setShareDescription] = useState('')
   const [isPublishing, setIsPublishing] = useState(false)
+  const [weappImportMode, setWeappImportMode] = useState<'pixel-art' | 'photo' | null>(null)
+  const [weappHomeStage, setWeappHomeStage] = useState<WeappHomeStage>(() =>
+    hasGeneratedPattern(usePatternStore.getState().pixelMatrix) ? 'tool' : 'landing'
+  )
   const [weappChromeMetrics, setWeappChromeMetrics] = useState<WeappChromeMetrics>(
     DEFAULT_WEAPP_CHROME_METRICS
   )
@@ -215,10 +233,13 @@ export default function HomePage() {
   const isRnRuntime = currentEnv === 'rn'
 
   const pixelMatrix = usePatternStore((state) => state.pixelMatrix)
+  const originalImage = usePatternStore((state) => state.originalImage)
   const colorSummary = usePatternStore((state) => state.colorSummary)
   const fullPalette = usePatternStore((state) => state.fullPalette)
   const fullPaletteList = usePatternStore((state) => state.fullPaletteList)
+  const presets = usePatternStore((state) => state.presets)
   const totalBeads = usePatternStore((state) => state.totalBeads)
+  const palettePreset = usePatternStore((state) => state.palettePreset)
   const removeBackground = usePatternStore((state) => state.removeBackground)
   const boardSize = usePatternStore((state) => state.boardSize)
   const styleIndex = usePatternStore((state) => state.styleIndex)
@@ -228,6 +249,7 @@ export default function HomePage() {
   const targetDeviceUuid = useDeviceStore((state) => state.targetDeviceUuid)
   const bleConnectionStatus = useDeviceStore((state) => state.bleConnectionStatus)
   const bleCharacteristicStatus = useDeviceStore((state) => state.bleCharacteristicStatus)
+  const isBleSending = useDeviceStore((state) => state.isSending)
   const historyEntries = useHistoryStore((state) => state.entries)
   const monitoredDevices = useDeviceMonitorStore((state) => state.devices)
   const deviceAlerts = useDeviceMonitorStore((state) => state.alerts)
@@ -240,6 +262,13 @@ export default function HomePage() {
   const toastMessage = useUIStore((state) => state.toastMessage)
   const isPairSheetOpen = useUIStore((state) => state.isPairSheetOpen)
   const isSettingsSheetOpen = useUIStore((state) => state.isSettingsSheetOpen)
+  const hasPattern = hasGeneratedPattern(pixelMatrix)
+
+  useEffect(() => {
+    if (currentEnv === 'weapp' && hasPattern) {
+      setWeappHomeStage('tool')
+    }
+  }, [currentEnv, hasPattern])
 
   useEffect(() => {
     if (fullPaletteList.length > 0) {
@@ -796,6 +825,86 @@ export default function HomePage() {
     useUIStore.setState({
       toastMessage: ''
     })
+    if (currentEnv === 'weapp') {
+      setWeappHomeStage('landing')
+    }
+  }
+
+  function handleCreateBlankCanvas() {
+    const store = usePatternStore.getState()
+    const nextMatrix = createEmptyPixelMatrix(store.boardSize.width, store.boardSize.height)
+
+    store.clear()
+    usePatternStore.setState({
+      pixelMatrix: nextMatrix,
+      gridSize: store.boardSize,
+      totalBeads: 0,
+      colorSummary: [],
+      sessionId: `local-edit-${Date.now()}`
+    })
+    setShareTitle('未命名作品')
+    setWeappHomeStage('tool')
+  }
+
+  function handleSetupBoardChange(boardId: string) {
+    const option = BOARD_SIZE_OPTIONS.find((item) => item.id === boardId)
+    if (option) {
+      handleChangeBoardSize({ width: option.width, height: option.height })
+    }
+  }
+
+  function syncWeappEditedPattern(nextMatrix: Array<Array<string | null>>) {
+    const summary = buildPixelColorSummary(nextMatrix, fullPaletteList)
+    usePatternStore.setState((state) => ({
+      pixelMatrix: nextMatrix,
+      colorSummary: summary,
+      gridSize: {
+        width: nextMatrix[0]?.length ?? state.boardSize.width,
+        height: nextMatrix.length || state.boardSize.height
+      },
+      totalBeads: countPlacedBeads(nextMatrix),
+      previewImage: null,
+      sessionId: state.sessionId || `local-edit-${Date.now()}`
+    }))
+  }
+
+  function handleSaveWeappEditor() {
+    rememberGeneratedPattern({
+      title: shareTitle || '未命名作品',
+      sourceLabel: originalImage ? '图片创作' : '自由创作'
+    })
+    showToast('作品已保存到本地图库')
+  }
+
+  async function handleSendCurrentPattern() {
+    const deviceState = useDeviceStore.getState()
+    if (
+      deviceState.bleConnectionStatus !== 'connected' ||
+      deviceState.bleCharacteristicStatus !== 'ready'
+    ) {
+      await handleOpenPairSheet()
+      return
+    }
+    if (deviceState.isSending) return
+
+    deviceState.setIsSending(true)
+    try {
+      const patternState = usePatternStore.getState()
+      const sent = await autoSendGeneratedPattern({
+        bleConnectionStatus: deviceState.bleConnectionStatus,
+        bleCharacteristicStatus: deviceState.bleCharacteristicStatus,
+        isSending: false,
+        ledSize: patternState.ledSize,
+        pixelMatrix: patternState.pixelMatrix,
+        palette: patternState.fullPalette,
+        sendImage: (payload) => bleAdapter.sendImage(payload)
+      })
+      showToast(sent ? '图案已发送到设备' : '当前没有可发送的图案')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : '图案发送失败')
+    } finally {
+      deviceState.setIsSending(false)
+    }
   }
 
   async function refreshBleDevices() {
@@ -919,7 +1028,6 @@ export default function HomePage() {
     colorSummaryCount: colorSummary.length,
     env: currentEnv
   })
-  const hasPattern = hasGeneratedPattern(pixelMatrix)
   const patternColorLookup = useMemo(
     () =>
       buildColorHexMap(pixelMatrix, colorSummary, fullPalette),
@@ -1034,14 +1142,109 @@ export default function HomePage() {
     BOARD_SIZE_OPTIONS.find(
       (option) => option.width === boardSize.width && option.height === boardSize.height
     )?.label ?? `${boardSize.width} × ${boardSize.height}`
+  const selectedBoardId =
+    BOARD_SIZE_OPTIONS.find(
+      (option) => option.width === boardSize.width && option.height === boardSize.height
+    )?.id ?? BOARD_SIZE_OPTIONS[0].id
+  const showWeappLanding = currentEnv === 'weapp' && weappHomeStage === 'landing'
+  const showWeappSetup = currentEnv === 'weapp' && weappHomeStage === 'setup'
+  const showWeappEditor = currentEnv === 'weapp' && weappHomeStage === 'tool'
+  const showLegacyTool = currentEnv !== 'weapp'
 
   return (
     <View className={`home-page home-page--${currentEnv}`}>
-      <View className='site-version-badge' style={versionBadgeStyle}>
-        v11
-      </View>
-      <View className='main-container' style={mainContainerStyle}>
-        <View className='result-area'>
+      {showLegacyTool ? (
+        <View className='site-version-badge' style={versionBadgeStyle}>
+          v14
+        </View>
+      ) : null}
+      {showWeappLanding || showWeappSetup ? (
+        <View
+          className='v13-home-shell'
+          style={{ paddingTop: `${weappChromeMetrics.pageTopPadding}px` }}
+        >
+          {showWeappSetup ? (
+            <V13CreationSetup
+              boardOptions={BOARD_SIZE_OPTIONS.map((option) => ({
+                id: option.id,
+                label: option.label
+              }))}
+              paletteOptions={Object.entries(presets).map(([id, preset]) => ({
+                id,
+                label: preset.label
+              }))}
+              selectedBoard={selectedBoardId}
+              selectedPalette={palettePreset}
+              onBack={() => setWeappHomeStage('landing')}
+              onBoardChange={handleSetupBoardChange}
+              onPaletteChange={(value) => usePatternStore.getState().setPalettePreset(value)}
+              onStart={handleCreateBlankCanvas}
+            />
+          ) : (
+            <V13HomeLanding
+              hasLocalDraft={false}
+              onCreate={() => setWeappHomeStage('setup')}
+              onPixelImport={() => setWeappImportMode('pixel-art')}
+              onPhotoImport={() => setWeappImportMode('photo')}
+              onOpenLibrary={() => {
+                void Taro.navigateTo({ url: '/pages/materials/index' })
+              }}
+              onOpenConnection={() => void handleOpenPairSheet()}
+              onRestoreDraft={() => undefined}
+            />
+          )}
+        </View>
+      ) : null}
+      {showWeappEditor ? (
+        <View
+          className='v13-editor-shell'
+          style={{ paddingTop: `${weappChromeMetrics.pageTopPadding}px` }}
+        >
+          <V13EditorQuickTools
+            boardLabel={boardSizeLabel}
+            boardOptions={BOARD_SIZE_OPTIONS.map((option) => ({
+              id: option.id,
+              label: option.label
+            }))}
+            connected={modeQuick.connected}
+            connectionLabel={modeQuick.label}
+            removeBackground={removeBackground}
+            canRegenerate={Boolean(originalImage)}
+            onHome={handleClear}
+            onToggleBackground={() => void handleToggleBackground()}
+            onPickImage={() => void handlePickImage()}
+            onRegenerate={() => {
+              if (originalImage) void runGenerate(originalImage)
+            }}
+            onChangeBoard={handleSetupBoardChange}
+            onOpenConnection={() => void handleOpenPairSheet()}
+            onOpenExport={handleOpenSettings}
+          />
+          <PixelEditorWeapp
+            matrix={pixelMatrix}
+            colors={fullPaletteList}
+            presets={presets}
+            palettePreset={palettePreset}
+            boardLabel={boardSizeLabel}
+            colorLookup={patternColorLookup}
+            onBack={handleClear}
+            onChange={syncWeappEditedPattern}
+            onPalettePresetChange={(value) =>
+              usePatternStore.getState().setPalettePreset(value)
+            }
+            onSave={handleSaveWeappEditor}
+            onSendToDevice={() => void handleSendCurrentPattern()}
+            isSendingToDevice={isBleSending}
+            deviceReady={modeQuick.connected}
+            onOpenWarehouse={() => {
+              void Taro.redirectTo({ url: '/pages/warehouse/index' })
+            }}
+          />
+        </View>
+      ) : null}
+      {showLegacyTool ? (
+        <View className='main-container' style={mainContainerStyle}>
+          <View className='result-area'>
           <Toolbar
             boardSizeLabel={boardSizeLabel}
             boardSizeValue={boardSize}
@@ -1164,18 +1367,29 @@ export default function HomePage() {
               </View>
             </View>
           ) : null}
-          <DeviceMonitorPanel
-            device={monitoredDevice}
-            alerts={monitoredAlerts}
-            onAcknowledgeAlert={acknowledgeDeviceAlert}
-          />
+            <DeviceMonitorPanel
+              device={monitoredDevice}
+              alerts={monitoredAlerts}
+              onAcknowledgeAlert={acknowledgeDeviceAlert}
+            />
+          </View>
         </View>
-      </View>
+      ) : null}
       {currentEnv === 'weapp' ? (
         <Canvas
           id={LOCAL_GENERATION_CANVAS_ID}
           type='2d'
           className='local-generation-canvas'
+        />
+      ) : null}
+      {currentEnv === 'weapp' && weappImportMode ? (
+        <V14ImportGuide
+          mode={weappImportMode}
+          onCancel={() => setWeappImportMode(null)}
+          onChoose={() => {
+            setWeappImportMode(null)
+            void handlePickImage()
+          }}
         />
       ) : null}
       <PairSheet
@@ -1196,7 +1410,9 @@ export default function HomePage() {
         onExport={handleExport}
       />
       <ToastHost message={toastMessage} />
-      <AppTabBar current='tool' />
+      {currentEnv !== 'weapp' || weappHomeStage === 'landing' ? (
+        <AppTabBar current='tool' />
+      ) : null}
     </View>
   )
 }

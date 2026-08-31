@@ -1,5 +1,5 @@
 import Taro from '@tarojs/taro'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type ComponentProps } from 'react'
 import { Canvas, Image, Text, View } from '@tarojs/components'
 import type { UploadAreaMode } from '@/pages/home/view-model'
 import { useDeviceStore } from '@/store/device-store'
@@ -22,11 +22,21 @@ export interface CanvasPanelProps {
   pixelMatrix?: PixelMatrix
   colorLookup?: Record<string, string>
   activeCodes?: string[]
+  blankCellStyle?: 'checkerboard' | 'white'
+  showCodes?: boolean
+  selectedCells?: Set<string>
   onUploadAreaClick?: () => void
+  onPatternCellTouchStart?: (cell: { x: number; y: number }) => void
+  onPatternCellTouchMove?: (cell: { x: number; y: number }) => void
+  onPatternCellTouchEnd?: () => void
 }
 
 const SHARED_CANVAS_ID = 'pattern-canvas-shared'
 const CANVAS_VIRTUAL_MAX_DIM = 640
+
+type CanvasTouchEvent = Parameters<
+  NonNullable<ComponentProps<typeof Canvas>['onTouchStart']>
+>[0]
 
 function resolveDisplayMaxPatternDim() {
   try {
@@ -55,7 +65,13 @@ export function CanvasPanel({
   pixelMatrix = [],
   colorLookup = {},
   activeCodes,
-  onUploadAreaClick
+  blankCellStyle,
+  showCodes = false,
+  selectedCells,
+  onUploadAreaClick,
+  onPatternCellTouchStart,
+  onPatternCellTouchMove,
+  onPatternCellTouchEnd
 }: CanvasPanelProps) {
   const currentEnv = getRuntimeEnv()
   const drawTicketRef = useRef(0)
@@ -68,6 +84,7 @@ export function CanvasPanel({
     | null
   >(null)
   const canvasContextRef = useRef<CanvasRenderingContext2D | null>(null)
+  const canvasRectRef = useRef({ left: 0, top: 0 })
   const activeHighlightCodes = useDeviceStore((state) => state.activeHighlightCodes)
   const resolvedActiveCodes = activeCodes ?? activeHighlightCodes
   const hasPattern = pixelMatrix.some((row) => row.length > 0)
@@ -126,8 +143,47 @@ export function CanvasPanel({
       drawCanvasRenderModel({
         context,
         model: renderModel,
-        colorLookup
+        colorLookup,
+        blankCellStyle
       })
+
+      if (showCodes && renderModel.cellSize >= 10) {
+        context.fillStyle = 'rgba(48, 32, 18, 0.74)'
+        context.font = `700 ${Math.max(6, Math.floor(renderModel.cellSize * 0.28))}px sans-serif`
+        context.textAlign = 'center'
+        context.textBaseline = 'middle'
+        renderModel.cells.forEach((cell) => {
+          if (!cell.code) return
+          context.fillText(
+            cell.code,
+            cell.x * renderModel.cellSize + renderModel.cellSize / 2,
+            cell.y * renderModel.cellSize + renderModel.cellSize / 2,
+            renderModel.cellSize - 2
+          )
+        })
+      }
+
+      if (selectedCells && selectedCells.size > 0) {
+        context.fillStyle = 'rgba(35, 199, 220, 0.28)'
+        context.strokeStyle = '#06b6d4'
+        context.lineWidth = Math.max(1, Math.min(3, renderModel.cellSize * 0.18))
+        selectedCells.forEach((key) => {
+          const [x, y] = key.split(':').map(Number)
+          if (!Number.isInteger(x) || !Number.isInteger(y)) return
+          context.fillRect(
+            x * renderModel.cellSize,
+            y * renderModel.cellSize,
+            renderModel.cellSize,
+            renderModel.cellSize
+          )
+          context.strokeRect(
+            x * renderModel.cellSize + context.lineWidth / 2,
+            y * renderModel.cellSize + context.lineWidth / 2,
+            Math.max(0, renderModel.cellSize - context.lineWidth),
+            Math.max(0, renderModel.cellSize - context.lineWidth)
+          )
+        })
+      }
 
       return true
     }
@@ -143,7 +199,7 @@ export function CanvasPanel({
 
       Taro.createSelectorQuery()
         .select(`#${SHARED_CANVAS_ID}`)
-        .fields({ node: true, size: true } as never)
+        .fields({ node: true, size: true, rect: true } as never)
         .exec((result) => {
           if (drawTicketRef.current !== drawTicket) {
             return
@@ -168,10 +224,52 @@ export function CanvasPanel({
 
           canvasNodeRef.current = canvasNode
           canvasContextRef.current = context
+          canvasRectRef.current = {
+            left: Number(result?.[0]?.left || 0),
+            top: Number(result?.[0]?.top || 0)
+          }
           drawIntoCanvas()
         })
     })
-  }, [colorLookup, isWeappCanvasMode, renderModel])
+  }, [blankCellStyle, colorLookup, isWeappCanvasMode, renderModel, selectedCells, showCodes])
+
+  function resolvePatternCell(event: CanvasTouchEvent) {
+    if (!renderModel || gridWidth <= 0 || gridHeight <= 0) {
+      return null
+    }
+
+    const touch = event.touches?.[0] as
+      | { x?: number; y?: number; clientX?: number; clientY?: number }
+      | undefined
+    if (!touch) {
+      return null
+    }
+
+    const localX = Number.isFinite(Number(touch.x))
+      ? Number(touch.x)
+      : Number(touch.clientX || 0) - canvasRectRef.current.left
+    const localY = Number.isFinite(Number(touch.y))
+      ? Number(touch.y)
+      : Number(touch.clientY || 0) - canvasRectRef.current.top
+    const x = Math.floor((localX / renderModel.displayWidth) * gridWidth)
+    const y = Math.floor((localY / renderModel.displayHeight) * gridHeight)
+
+    if (x < 0 || y < 0 || x >= gridWidth || y >= gridHeight) {
+      return null
+    }
+
+    return { x, y }
+  }
+
+  function handlePatternTouch(
+    event: CanvasTouchEvent,
+    callback?: (cell: { x: number; y: number }) => void
+  ) {
+    const cell = resolvePatternCell(event)
+    if (cell) {
+      callback?.(cell)
+    }
+  }
 
   return (
     <View className='canvas-container'>
@@ -197,6 +295,10 @@ export function CanvasPanel({
               width: `${renderModel.displayWidth}px`,
               height: `${renderModel.displayHeight}px`
             }}
+            onTouchStart={(event) => handlePatternTouch(event, onPatternCellTouchStart)}
+            onTouchMove={(event) => handlePatternTouch(event, onPatternCellTouchMove)}
+            onTouchEnd={onPatternCellTouchEnd}
+            onTouchCancel={onPatternCellTouchEnd}
           />
         </View>
       ) : renderModel ? (

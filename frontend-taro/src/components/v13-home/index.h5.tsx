@@ -3,6 +3,7 @@ import backIcon from '@/assets/v13/common/back.png'
 import linkIcon from '@/assets/v13/common/link.png'
 import powerIcon from '@/assets/v13/common/power.png'
 import launchBackground from '@/assets/v13/launch/background.png'
+import launchHero from '@/assets/v13/launch/hero.png'
 import launchLogo from '@/assets/v13/launch/logo.png'
 import homeBackground from '@/assets/v13/home/background.png'
 import cardFreeCreate from '@/assets/v13/home/card-free-create.png'
@@ -30,7 +31,7 @@ export function V13LaunchScreen({ visible }: V13LaunchScreenProps) {
       style={{ '--v13-launch-bg': `url(${launchBackground})` } as CSSProperties}
       aria-label='DIY拼豆启动页'
     >
-      <img className='v13-launch-screen__hero' src={homeHero} alt='' />
+      <img className='v13-launch-screen__hero' src={launchHero} alt='' />
       <img className='v13-launch-screen__logo' src={launchLogo} alt='DIY拼豆' />
     </div>
   )

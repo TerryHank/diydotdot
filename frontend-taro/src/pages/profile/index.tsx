@@ -1,153 +1,159 @@
 import Taro from '@tarojs/taro'
-import { Input, ScrollView, Text, Textarea, View } from '@tarojs/components'
+import { Image, ScrollView, Text, View } from '@tarojs/components'
 import { AppTabBar } from '@/components/app-tab-bar'
-import { PatternThumb } from '@/components/pattern-thumb'
-import { ProfileAvatar } from '@/components/profile-avatar'
-import { buildPatternStateFromHistory } from '@/features/pixel-editor/history'
+import clearIcon from '@/assets/v14/profile/clear.png'
+import deviceIcon from '@/assets/v14/profile/device.png'
+import disclaimerIcon from '@/assets/v14/profile/disclaimer.png'
+import languageIcon from '@/assets/v14/profile/language.png'
+import loginAvatar from '@/assets/v14/profile/not-logged-in.png'
+import permissionIcon from '@/assets/v14/profile/permission.png'
+import shareCodeIcon from '@/assets/v14/profile/share-code.png'
+import updateIcon from '@/assets/v14/profile/update.png'
 import { useHistoryStore } from '@/store/history-store'
 import { usePatternStore } from '@/store/pattern-store'
-import { useUserStore } from '@/store/user-store'
-import type { PatternHistoryEntry } from '@/types/community'
 import './index.scss'
 
-export default function ProfilePage() {
-  const nickname = useUserStore((state) => state.nickname)
-  const bio = useUserStore((state) => state.bio)
-  const avatarSeed = useUserStore((state) => state.avatarSeed)
-  const autoShareToCommunity = useUserStore((state) => state.autoShareToCommunity)
-  const setNickname = useUserStore((state) => state.setNickname)
-  const setBio = useUserStore((state) => state.setBio)
-  const setAutoShareToCommunity = useUserStore((state) => state.setAutoShareToCommunity)
-  const entries = useHistoryStore((state) => state.entries)
-  const clearHistory = useHistoryStore((state) => state.clearHistory)
+interface ProfileMenuItem {
+  key: string
+  label: string
+  icon: string
+  showChevron?: boolean
+  trailing?: string
+  onClick: () => void | Promise<void>
+}
 
-  async function handleContinueEditing(entry: PatternHistoryEntry) {
-    usePatternStore.setState(buildPatternStateFromHistory(entry))
-    await Taro.redirectTo({
-      url: '/pages/home/index'
+export default function ProfilePage() {
+  async function handleLanguage() {
+    const result = await Taro.showActionSheet({
+      alertText: '选择语言',
+      itemList: ['简体中文', 'English']
+    }).catch(() => null)
+    if (result?.tapIndex === 1) {
+      Taro.showToast({ title: 'English 界面将在后续版本开放', icon: 'none' })
+    }
+  }
+
+  async function handleClearScreen() {
+    const result = await Taro.showModal({
+      title: '清空屏幕',
+      content: '将清空当前画布与本地生成历史，是否继续？',
+      confirmText: '清空',
+      confirmColor: '#b86116'
+    })
+    if (!result.confirm) return
+    usePatternStore.getState().clear()
+    useHistoryStore.getState().clearHistory()
+    Taro.showToast({ title: '已清空', icon: 'success' })
+  }
+
+  async function handleShareCode() {
+    await Taro.showShareMenu({
+      withShareTicket: true,
+      menus: ['shareAppMessage', 'shareTimeline']
+    })
+    Taro.showToast({ title: '请使用右上角分享给好友或朋友圈', icon: 'none' })
+  }
+
+  async function handlePermissions() {
+    if (typeof Taro.openSetting !== 'function') {
+      Taro.showToast({ title: '当前环境不支持权限设置', icon: 'none' })
+      return
+    }
+    await Taro.openSetting()
+  }
+
+  async function handleDisclaimer() {
+    await Taro.showModal({
+      title: '免责声明',
+      content: '用户上传或发布的图片应合法合规。系统会进行内容安全检测，违规内容将无法发布。',
+      showCancel: false
     })
   }
+
+  function handleUpdate() {
+    if (typeof Taro.getUpdateManager !== 'function') {
+      Taro.showToast({ title: '当前已是最新版本', icon: 'none' })
+      return
+    }
+    const updateManager = Taro.getUpdateManager()
+    updateManager.onCheckForUpdate((result) => {
+      Taro.showToast({
+        title: result.hasUpdate ? '发现新版本，下载后将提示重启' : '当前已是最新版本',
+        icon: 'none'
+      })
+    })
+  }
+
+  const menuItems: ProfileMenuItem[] = [
+    { key: 'language', label: '语言', icon: languageIcon, showChevron: true, onClick: handleLanguage },
+    { key: 'clear', label: '清空屏幕', icon: clearIcon, onClick: handleClearScreen },
+    {
+      key: 'device',
+      label: '设备信息',
+      icon: deviceIcon,
+      showChevron: true,
+      onClick: () => Taro.navigateTo({ url: '/pages/account/index' })
+    },
+    {
+      key: 'share-code',
+      label: '识别分享口令',
+      icon: shareCodeIcon,
+      showChevron: true,
+      onClick: handleShareCode
+    },
+    {
+      key: 'permission',
+      label: '权限检查',
+      icon: permissionIcon,
+      showChevron: true,
+      onClick: handlePermissions
+    },
+    {
+      key: 'disclaimer',
+      label: '免责声明',
+      icon: disclaimerIcon,
+      showChevron: true,
+      onClick: handleDisclaimer
+    },
+    { key: 'update', label: '检查更新', icon: updateIcon, trailing: 'V14.2.6', onClick: handleUpdate }
+  ]
 
   return (
     <View className='profile-page'>
       <ScrollView className='profile-page__scroll' scrollY>
         <View className='profile-page__content'>
-          <View className='profile-card'>
-            <ProfileAvatar nickname={nickname} seed={avatarSeed} size='lg' />
-            <View className='profile-card__meta'>
-              <Text className='profile-card__title'>我的</Text>
-              <Text className='profile-card__subtitle'>
-                维护你的社区身份和历史生成记录。
-              </Text>
-            </View>
+          <View
+            className='profile-login'
+            onClick={() => void Taro.navigateTo({ url: '/pages/account/index' })}
+          >
+            <Image className='profile-login__avatar' mode='aspectFit' src={loginAvatar} />
+            <Text className='profile-login__text'>登录/注册</Text>
           </View>
 
-          <View className='profile-form'>
-            <Text className='profile-form__label'>昵称</Text>
-            <Input
-              className='profile-form__input'
-              value={nickname}
-              maxlength={20}
-              placeholder='输入昵称'
-              onInput={(event) => setNickname(event.detail.value)}
-            />
-            <Text className='profile-form__label'>个人简介</Text>
-            <Textarea
-              className='profile-form__textarea'
-              value={bio}
-              maxlength={120}
-              placeholder='介绍一下你的作品风格'
-              onInput={(event) => setBio(event.detail.value)}
-            />
-            <View className='profile-form__switch-row'>
-              <View>
-                <Text className='profile-form__label'>默认自动分享到社区</Text>
-                <Text className='profile-form__hint'>工具页生成图案后会自动尝试发布</Text>
-              </View>
+          <View className='profile-menu'>
+            {menuItems.map((item) => (
               <View
-                className={`profile-form__toggle ${autoShareToCommunity ? 'profile-form__toggle--active' : ''}`}
-                onClick={() => setAutoShareToCommunity(!autoShareToCommunity)}
+                key={item.key}
+                className='profile-menu__item'
+                hoverClass='profile-menu__item--hover'
+                onClick={() => void item.onClick()}
               >
-                <Text>{autoShareToCommunity ? '已开启' : '未开启'}</Text>
+                <Image className='profile-menu__icon' mode='aspectFit' src={item.icon} />
+                <Text className='profile-menu__label'>{item.label}</Text>
+                {item.trailing ? (
+                  <Text className='profile-menu__trailing'>{item.trailing}</Text>
+                ) : item.showChevron ? (
+                  <Text className='profile-menu__chevron'>›</Text>
+                ) : null}
               </View>
-            </View>
+            ))}
           </View>
 
-          <View
-            className='profile-business-card'
-            onClick={() => {
-              void Taro.redirectTo({ url: '/pages/account/index' })
-            }}
-          >
-            <View>
-              <Text className='history-section__title'>云端与设备中心</Text>
-              <Text className='history-section__subtitle'>私有云作品、支付启动设备、收益查询与导出</Text>
-            </View>
-            <Text className='profile-business-card__arrow'>进入 →</Text>
-          </View>
-
-          <View
-            className='profile-business-card'
-            onClick={() => {
-              void Taro.redirectTo({ url: '/pages/community/index' })
-            }}
-          >
-            <View>
-              <Text className='history-section__title'>社区广场</Text>
-              <Text className='history-section__subtitle'>浏览、评论和下载其他用户分享的拼豆作品</Text>
-            </View>
-            <Text className='profile-business-card__arrow'>进入 →</Text>
-          </View>
-
-          <View className='history-section'>
-            <View className='history-section__header'>
-              <View>
-                <Text className='history-section__title'>历史生成</Text>
-                <Text className='history-section__subtitle'>
-                  保存最近上传或示例生成过的图案，可随时继续编辑。
-                </Text>
-              </View>
-              <View className='history-section__clear' onClick={clearHistory}>
-                <Text>清空</Text>
-              </View>
-            </View>
-
-            {entries.length === 0 ? (
-              <View className='history-empty'>
-                <Text>还没有历史记录，去工具页生成第一张图案吧。</Text>
-              </View>
-            ) : (
-              <View className='history-list'>
-                {entries.map((entry) => (
-                  <View className='history-card' key={entry.id}>
-                    <PatternThumb
-                      colorSummary={entry.colorSummary}
-                      pixelMatrix={entry.pixelMatrix}
-                    />
-                    <View className='history-card__meta'>
-                      <Text className='history-card__title'>{entry.title}</Text>
-                      <Text className='history-card__subtitle'>{entry.sourceLabel}</Text>
-                      <Text className='history-card__stats'>
-                        {entry.gridSize.width}x{entry.gridSize.height} · {entry.totalBeads} 颗 ·{' '}
-                        {new Date(entry.createdAt).toLocaleString()}
-                      </Text>
-                    </View>
-                    <View
-                      className='history-card__continue'
-                      onClick={() => {
-                        void handleContinueEditing(entry)
-                      }}
-                    >
-                      <Text>继续编辑</Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            )}
+          <View className='profile-disclaimer-link' onClick={() => void handleDisclaimer()}>
+            <Text>已阅读并同意《免责声明》</Text>
           </View>
         </View>
       </ScrollView>
-
       <AppTabBar current='profile' />
     </View>
   )

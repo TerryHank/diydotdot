@@ -78,8 +78,9 @@ export function drawCanvasRenderModel(input: {
   context: CanvasRenderingContext2D
   model: CanvasRenderModel
   colorLookup: Record<string, string>
+  blankCellStyle?: 'checkerboard' | 'white'
 }) {
-  const { context, model, colorLookup } = input
+  const { context, model, colorLookup, blankCellStyle = 'checkerboard' } = input
   const cs = model.cellSize
 
   context.fillStyle = '#FFFFFF'
@@ -90,6 +91,12 @@ export function drawCanvasRenderModel(input: {
     const cellY = cell.y * cs
 
     if (cell.code === null) {
+      if (blankCellStyle === 'white') {
+        context.fillStyle = '#FFFFFF'
+        context.fillRect(cellX, cellY, cs, cs)
+        return
+      }
+
       const blockSize = Math.max(2, Math.floor(cs / 4))
       for (let by = 0; by < cs; by += blockSize) {
         for (let bx = 0; bx < cs; bx += blockSize) {

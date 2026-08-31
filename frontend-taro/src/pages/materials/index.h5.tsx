@@ -1,6 +1,13 @@
 import Taro from '@tarojs/taro'
-import { memo, useEffect, useRef, useState, type FormEvent } from 'react'
-import { AppTabBar } from '@/components/app-tab-bar'
+import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import backIcon from '@/assets/v14/materials/back.png'
+import latestActiveIcon from '@/assets/v14/materials/latest-active.png'
+import latestIcon from '@/assets/v14/materials/latest.png'
+import recommendActiveIcon from '@/assets/v14/materials/recommend-active.png'
+import recommendIcon from '@/assets/v14/materials/recommend.png'
+import rangeMaxIcon from '@/assets/v14/materials/range-max.png'
+import rangeMinIcon from '@/assets/v14/materials/range-min.png'
+import searchIcon from '@/assets/v14/materials/search-action.png'
 import {
   MATERIAL_CATEGORY_OPTIONS,
   MATERIAL_SOURCE_OPTIONS,
@@ -33,6 +40,49 @@ import './index.h5.scss'
 
 const PAGE_SIZE = 20
 const SEARCH_HISTORY_STORAGE_KEY = 'pixeldoodle:material-search-history-v1'
+const SIZE_RANGE_OPTIONS = [
+  { label: '0×0', value: 0 },
+  { label: '32×32', value: 32 },
+  { label: '52×52', value: 52 },
+  { label: '78×78', value: 78 },
+  { label: '104×104', value: 104 },
+  { label: '不限', value: Number.POSITIVE_INFINITY }
+] as const
+
+function MaterialsH5SizeRange({
+  minIndex,
+  maxIndex,
+  onChange
+}: {
+  minIndex: number
+  maxIndex: number
+  onChange: (minIndex: number, maxIndex: number) => void
+}) {
+  const denominator = SIZE_RANGE_OPTIONS.length - 1
+  const minPercent = (minIndex / denominator) * 100
+  const maxPercent = (maxIndex / denominator) * 100
+
+  function selectIndex(index: number) {
+    if (Math.abs(index - minIndex) <= Math.abs(index - maxIndex)) {
+      onChange(Math.min(index, maxIndex), maxIndex)
+      return
+    }
+    onChange(minIndex, Math.max(index, minIndex))
+  }
+
+  return (
+    <div className='materials-v14-range' aria-label='按图纸尺寸筛选'>
+      <div className='materials-v14-range__track'>
+        <span className='materials-v14-range__selection' style={{ left: `${minPercent}%`, width: `${maxPercent - minPercent}%` }} />
+        {SIZE_RANGE_OPTIONS.map((option, index) => (
+          <button key={option.label} style={{ left: `${(index / denominator) * 100}%` }} type='button' onClick={() => selectIndex(index)}>{option.label}</button>
+        ))}
+        <img className='materials-v14-range__thumb is-max' src={rangeMaxIcon} alt='' style={{ left: `${maxPercent}%` }} />
+        <img className='materials-v14-range__thumb is-min' src={rangeMinIcon} alt='' style={{ left: `${minPercent}%` }} />
+      </div>
+    </div>
+  )
+}
 
 async function returnToCreation(url = '/pages/home/index') {
   if (Taro.getCurrentPages().length > 1) {
@@ -125,10 +175,24 @@ export default function MaterialsPageH5() {
   const [applyingId, setApplyingId] = useState<number | null>(null)
   const [savingId, setSavingId] = useState<number | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+  const [feed, setFeed] = useState<'recommended' | 'latest'>('recommended')
+  const [minSizeIndex, setMinSizeIndex] = useState(0)
+  const [maxSizeIndex, setMaxSizeIndex] = useState(SIZE_RANGE_OPTIONS.length - 1)
   const [searchHistory, setSearchHistory] = useState<string[]>(() =>
     readPersistedState<string[]>(SEARCH_HISTORY_STORAGE_KEY, [])
   )
   const selectedBoard = getBoardSize(boardId)
+  const visibleWorks = useMemo(() => {
+    const minSize = SIZE_RANGE_OPTIONS[minSizeIndex].value
+    const maxSize = SIZE_RANGE_OPTIONS[maxSizeIndex].value
+    const filtered = works.filter((work) => {
+      const dimension = Math.max(work.width, work.height)
+      return dimension >= minSize && dimension <= maxSize
+    })
+    return feed === 'latest'
+      ? [...filtered].sort((left, right) => right.id - left.id)
+      : filtered
+  }, [feed, maxSizeIndex, minSizeIndex, works])
 
   useEffect(() => {
     let active = true
@@ -299,19 +363,39 @@ export default function MaterialsPageH5() {
     <main className='materials-page'>
       <div className='materials-page__shell'>
         <header className='materials-hero'>
-          <button
-            className='materials-hero__back'
-            type='button'
-            onClick={() => void returnToCreation()}
-          >
-            ← 返回创作
+          <button className='materials-hero__round' type='button' onClick={() => void returnToCreation()}>
+            <img src={backIcon} alt='返回创作' />
           </button>
-          <div>
-            <span className='materials-hero__eyebrow'>DIY拼豆素材</span>
-            <h1>全尺寸拼豆素材库</h1>
-            <p>搜索已量化图纸，选择目标钉板后可直接套用并继续编辑。</p>
-          </div>
+          <h1>云素材</h1>
+          <button className='materials-hero__round' type='button' onClick={() => setQuery(normalizeMaterialSearchQuery(queryInput))}>
+            <img src={searchIcon} alt='搜索素材' />
+          </button>
         </header>
+
+        <div className='materials-v14-tabs'>
+          <button className={feed === 'recommended' ? 'is-active' : ''} type='button' onClick={() => setFeed('recommended')}>
+            <img src={feed === 'recommended' ? recommendActiveIcon : recommendIcon} alt='' />推荐
+          </button>
+          <button className={feed === 'latest' ? 'is-active' : ''} type='button' onClick={() => setFeed('latest')}>
+            <img src={feed === 'latest' ? latestActiveIcon : latestIcon} alt='' />最近
+          </button>
+        </div>
+
+        <MaterialsH5SizeRange
+          minIndex={minSizeIndex}
+          maxIndex={maxSizeIndex}
+          onChange={(nextMin, nextMax) => {
+            setMinSizeIndex(nextMin)
+            setMaxSizeIndex(nextMax)
+            const maxValue = SIZE_RANGE_OPTIONS[nextMax].value
+            if (Number.isFinite(maxValue)) {
+              const option = BOARD_SIZE_OPTIONS.find(
+                (item) => Math.max(item.width, item.height) === maxValue
+              )
+              if (option) setBoardId(option.id)
+            }
+          }}
+        />
 
         <form className='materials-filters' onSubmit={commitSearch}>
           <label className='materials-field materials-field--search'>
@@ -401,11 +485,11 @@ export default function MaterialsPageH5() {
             <span>{errorMessage}</span>
             <button type='button' onClick={() => setReloadToken((value) => value + 1)}>重试</button>
           </div>
-        ) : works.length === 0 ? (
+        ) : visibleWorks.length === 0 ? (
           <div className='materials-state'>没有符合当前条件的图纸</div>
         ) : (
           <section className='materials-grid' aria-label='拼豆素材结果'>
-            {works.map((work) => (
+            {visibleWorks.map((work) => (
               <article className='material-card' key={`${work.source}:${work.id}`}>
                 <div className='material-card__preview'>
                   <MaterialPreviewCanvas work={work} />
@@ -468,7 +552,6 @@ export default function MaterialsPageH5() {
           </button>
         </nav>
       </div>
-      <AppTabBar />
     </main>
   )
 }
