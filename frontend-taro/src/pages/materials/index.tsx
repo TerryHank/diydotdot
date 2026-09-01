@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { Image, Input, ScrollView, Text, View } from '@tarojs/components'
+import { Image, Input, Picker, ScrollView, Text, View } from '@tarojs/components'
 import backIcon from '@/assets/v14/materials/back.png'
 import emptyIcon from '@/assets/v14/materials/empty.png'
 import latestActiveIcon from '@/assets/v14/materials/latest-active.png'
@@ -13,19 +13,33 @@ import {
   type V14SizeRangeOption
 } from '@/components/v14-size-range'
 import {
+  MATERIAL_CATEGORY_OPTIONS,
+  MATERIAL_SOURCE_OPTIONS,
   buildMaterialPatternImport,
   decodeMaterialPaletteIndices,
   getMaterialSourceLabel
 } from '@/features/material-library/model'
-import { BOARD_SIZE_OPTIONS, getPresetColors } from '@/features/pixel-editor/model'
+import {
+  BOARD_SIZE_OPTIONS,
+  getBoardSize,
+  getPresetColors
+} from '@/features/pixel-editor/model'
+import {
+  normalizeMaterialSearchQuery,
+  recordMaterialSearch
+} from '@/features/material-library/search-history'
 import {
   getMaterialGalleryWork,
   listMaterialGallery
 } from '@/services/material-library-service'
-import { applyMaterialPatternImport } from '@/services/material-pattern-import'
+import {
+  applyMaterialPatternImport,
+  savePendingMaterialImport
+} from '@/services/material-pattern-import'
 import { useHistoryStore } from '@/store/history-store'
 import { usePatternStore } from '@/store/pattern-store'
 import type { MaterialGalleryWork } from '@/types/material-library'
+import { readPersistedState, writePersistedState } from '@/utils/persistence'
 import './index.scss'
 
 const SIZE_RANGE_OPTIONS: V14SizeRangeOption[] = [
@@ -36,6 +50,16 @@ const SIZE_RANGE_OPTIONS: V14SizeRangeOption[] = [
   { label: '104×104', value: 104 },
   { label: '不限', value: Number.POSITIVE_INFINITY }
 ]
+
+const PAGE_SIZE = 20
+const SEARCH_HISTORY_STORAGE_KEY = 'pixeldoodle:material-search-history-v1'
+
+function initialBoardId() {
+  const current = usePatternStore.getState().boardSize
+  return BOARD_SIZE_OPTIONS.find(
+    (item) => item.width === current.width && item.height === current.height
+  )?.id ?? BOARD_SIZE_OPTIONS[0].id
+}
 
 function previewCells(work: MaterialGalleryWork) {
   try {
@@ -57,45 +81,59 @@ function previewCells(work: MaterialGalleryWork) {
 
 export default function MaterialsPage() {
   const [works, setWorks] = useState<MaterialGalleryWork[]>([])
+  const [total, setTotal] = useState(0)
+  const [delivery, setDelivery] = useState<'remote' | 'offline'>('offline')
+  const [archiveTotal, setArchiveTotal] = useState(0)
+  const [bundledTotal, setBundledTotal] = useState(0)
+  const [fallbackReason, setFallbackReason] = useState('')
+  const [hasMore, setHasMore] = useState(false)
+  const [page, setPage] = useState(1)
   const [queryInput, setQueryInput] = useState('')
   const [query, setQuery] = useState('')
+  const [source, setSource] = useState('')
+  const [category, setCategory] = useState('')
+  const [boardId, setBoardId] = useState(initialBoardId)
   const [feed, setFeed] = useState<'recommended' | 'latest'>('recommended')
   const [minSizeIndex, setMinSizeIndex] = useState(0)
   const [maxSizeIndex, setMaxSizeIndex] = useState(SIZE_RANGE_OPTIONS.length - 1)
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
   const [workingId, setWorkingId] = useState<number | null>(null)
+  const [reloadToken, setReloadToken] = useState(0)
+  const [searchHistory, setSearchHistory] = useState<string[]>(() =>
+    readPersistedState<string[]>(SEARCH_HISTORY_STORAGE_KEY, [])
+  )
 
-  const selectedBoard = useMemo(() => {
-    const maxValue = SIZE_RANGE_OPTIONS[maxSizeIndex].value
-    if (!Number.isFinite(maxValue)) return BOARD_SIZE_OPTIONS[0]
-    return (
-      BOARD_SIZE_OPTIONS.find(
-        (option) => Math.max(option.width, option.height) === maxValue
-      ) ?? BOARD_SIZE_OPTIONS[0]
-    )
-  }, [maxSizeIndex])
+  const selectedBoard = getBoardSize(boardId)
 
   useEffect(() => {
     let active = true
     setIsLoading(true)
     setErrorMessage('')
     void listMaterialGallery({
-      page: 1,
-      perPage: 60,
+      page,
+      perPage: PAGE_SIZE,
       query,
-      source: '',
-      category: '',
+      source,
+      category,
       boardSize: selectedBoard
     }).then(
       (response) => {
         if (!active) return
         setWorks(response.works)
+        setTotal(response.total)
+        setHasMore(response.hasMore)
+        setDelivery(response.delivery ?? 'remote')
+        setArchiveTotal(response.archiveTotal ?? 0)
+        setBundledTotal(response.bundledTotal ?? 0)
+        setFallbackReason(response.fallbackReason ?? '')
         setIsLoading(false)
       },
       (error) => {
         if (!active) return
         setWorks([])
+        setTotal(0)
+        setHasMore(false)
         setErrorMessage(error instanceof Error ? error.message : '素材库加载失败')
         setIsLoading(false)
       }
@@ -103,7 +141,26 @@ export default function MaterialsPage() {
     return () => {
       active = false
     }
-  }, [query, selectedBoard])
+  }, [boardId, category, page, query, reloadToken, source])
+
+  function commitSearch(value = queryInput) {
+    const normalized = normalizeMaterialSearchQuery(value)
+    const nextHistory = recordMaterialSearch(searchHistory, normalized)
+    setQueryInput(normalized)
+    setSearchHistory(nextHistory)
+    writePersistedState(SEARCH_HISTORY_STORAGE_KEY, nextHistory)
+    setPage(1)
+    setQuery(normalized)
+  }
+
+  function selectSearchHistory(value: string) {
+    commitSearch(value)
+  }
+
+  function clearSearchHistory() {
+    setSearchHistory([])
+    writePersistedState(SEARCH_HISTORY_STORAGE_KEY, [])
+  }
 
   const visibleWorks = useMemo(() => {
     const minSize = SIZE_RANGE_OPTIONS[minSizeIndex].value
@@ -142,9 +199,30 @@ export default function MaterialsPage() {
     setWorkingId(workId)
     Taro.showLoading({ title: '正在适配钉板...' })
     try {
-      const { payload } = await prepareMaterial(workId)
-      applyMaterialPatternImport(payload)
-      await Taro.redirectTo({ url: '/pages/home/index?materialImport=1' })
+      const { payload, work } = await prepareMaterial(workId)
+      const patternState = usePatternStore.getState()
+      if (patternState.totalBeads > 0) {
+        const backupSaved = useHistoryStore.getState().addEntry({
+          id: `before-material-${Date.now()}`,
+          title: `套用「${work.title}」前的作品`,
+          createdAt: new Date().toISOString(),
+          sourceLabel: '素材套用前自动备份',
+          gridSize: { ...patternState.gridSize },
+          totalBeads: patternState.totalBeads,
+          palettePreset: patternState.palettePreset,
+          pixelMatrix: patternState.pixelMatrix.map((row) => [...row]),
+          colorSummary: patternState.colorSummary.map((item) => ({ ...item }))
+        })
+        if (!backupSaved) throw new Error('当前作品无法自动备份，请先释放应用存储空间后重试')
+      }
+      if (Taro.getCurrentPages().length > 1) {
+        applyMaterialPatternImport(payload)
+        await Taro.navigateBack()
+      } else {
+        savePendingMaterialImport(payload)
+        applyMaterialPatternImport(payload)
+        await Taro.redirectTo({ url: '/pages/home/index?materialImport=1' })
+      }
     } catch (error) {
       Taro.showToast({
         title: error instanceof Error ? error.message : '素材套用失败',
@@ -191,7 +269,7 @@ export default function MaterialsPage() {
             <Image
               mode='aspectFit'
               src={searchIcon}
-              onClick={() => setQuery(queryInput.trim())}
+              onClick={() => commitSearch()}
             />
           </View>
 
@@ -200,7 +278,7 @@ export default function MaterialsPage() {
               placeholder='搜索图纸'
               value={queryInput}
               onInput={(event) => setQueryInput(event.detail.value)}
-              onConfirm={() => setQuery(queryInput.trim())}
+              onConfirm={() => commitSearch()}
             />
           </View>
 
@@ -222,13 +300,81 @@ export default function MaterialsPage() {
             onChange={(nextMin, nextMax) => {
               setMinSizeIndex(nextMin)
               setMaxSizeIndex(nextMax)
+              const maxValue = SIZE_RANGE_OPTIONS[nextMax].value
+              if (Number.isFinite(maxValue)) {
+                const option = BOARD_SIZE_OPTIONS.find(
+                  (item) => Math.max(item.width, item.height) === maxValue
+                )
+                if (option) setBoardId(option.id)
+              }
             }}
           />
+
+          <View className='materials-weapp-filters'>
+            <View className='materials-weapp-field'>
+              <Text>来源</Text>
+              <Picker
+                mode='selector'
+                range={['全部来源', ...MATERIAL_SOURCE_OPTIONS.map((item) => item.label)]}
+                value={Math.max(0, MATERIAL_SOURCE_OPTIONS.findIndex((item) => item.value === source) + 1)}
+                onChange={(event) => {
+                  setSource(MATERIAL_SOURCE_OPTIONS[Number(event.detail.value) - 1]?.value || '')
+                  setPage(1)
+                }}
+              >
+                <View className='materials-weapp-picker'><Text>{MATERIAL_SOURCE_OPTIONS.find((item) => item.value === source)?.label || '全部来源'}</Text><Text>⌄</Text></View>
+              </Picker>
+            </View>
+            <View className='materials-weapp-field'>
+              <Text>分类</Text>
+              <Picker
+                mode='selector'
+                range={['全部分类', ...MATERIAL_CATEGORY_OPTIONS]}
+                value={Math.max(0, MATERIAL_CATEGORY_OPTIONS.indexOf(category) + 1)}
+                onChange={(event) => {
+                  setCategory(MATERIAL_CATEGORY_OPTIONS[Number(event.detail.value) - 1] || '')
+                  setPage(1)
+                }}
+              >
+                <View className='materials-weapp-picker'><Text>{category || '全部分类'}</Text><Text>⌄</Text></View>
+              </Picker>
+            </View>
+            <View className='materials-weapp-field materials-weapp-field--wide'>
+              <Text>目标钉板</Text>
+              <Picker
+                mode='selector'
+                range={BOARD_SIZE_OPTIONS.map((item) => item.label)}
+                value={Math.max(0, BOARD_SIZE_OPTIONS.findIndex((item) => item.id === boardId))}
+                onChange={(event) => {
+                  setBoardId(BOARD_SIZE_OPTIONS[Number(event.detail.value)]?.id || BOARD_SIZE_OPTIONS[0].id)
+                  setPage(1)
+                }}
+              >
+                <View className='materials-weapp-picker'><Text>{selectedBoard.label}</Text><Text>⌄</Text></View>
+              </Picker>
+            </View>
+            <View className='materials-weapp-filter-submit' onClick={() => commitSearch()}><Text>搜索素材</Text></View>
+          </View>
+
+          <View className='materials-weapp-history'>
+            <View className='materials-weapp-history__heading'><Text>搜索历史</Text>{searchHistory.length ? <Text onClick={clearSearchHistory}>清空</Text> : null}</View>
+            <ScrollView className='materials-weapp-history__chips' scrollX>
+              {searchHistory.length ? searchHistory.slice(0, 8).map((item) => <Text key={item} onClick={() => selectSearchHistory(item)}>{item}</Text>) : <Text>还没有搜索记录</Text>}
+            </ScrollView>
+          </View>
+
+          <View className='materials-weapp-summary'>
+            <Text>{isLoading ? '正在读取素材库…' : `找到 ${total} 张可适配图纸`}</Text>
+            <Text>{delivery === 'offline' ? `${fallbackReason ? '在线库不可用 · ' : ''}内置 ${bundledTotal} 张 · 母库 ${archiveTotal} 张` : '在线素材库'} · {selectedBoard.label} · 第 {page} 页</Text>
+          </View>
 
           {isLoading ? (
             <Text className='materials-weapp-page__state'>正在加载云素材…</Text>
           ) : errorMessage ? (
-            <Text className='materials-weapp-page__state'>{errorMessage}</Text>
+            <View className='materials-weapp-page__state'>
+              <Text>{errorMessage}</Text>
+              <Text className='materials-weapp-page__retry' onClick={() => setReloadToken((value) => value + 1)}>重试</Text>
+            </View>
           ) : visibleWorks.length === 0 ? (
             <View className='materials-weapp-page__empty'>
               <Image mode='aspectFit' src={emptyIcon} />
@@ -249,6 +395,7 @@ export default function MaterialsPage() {
                     <Text>{work.title}</Text>
                     <Text>{work.width}×{work.height}</Text>
                   </View>
+                  <Text className='materials-weapp-card__meta'>{work.palette.length} 色 · {work.category || '其他'}</Text>
                   <Text className='materials-weapp-card__meta'>{getMaterialSourceLabel(work.source)}</Text>
                   <View className='materials-weapp-card__actions'>
                     <Text onClick={() => void saveMaterial(work.id)}>收藏</Text>
@@ -260,6 +407,16 @@ export default function MaterialsPage() {
               ))}
             </View>
           )}
+
+          <View className='materials-weapp-pagination'>
+            <View className={page <= 1 || isLoading ? 'is-disabled' : ''} onClick={() => {
+              if (page > 1 && !isLoading) setPage((value) => Math.max(1, value - 1))
+            }}><Text>上一页</Text></View>
+            <Text>第 {page} 页</Text>
+            <View className={!hasMore || isLoading ? 'is-disabled' : ''} onClick={() => {
+              if (hasMore && !isLoading) setPage((value) => value + 1)
+            }}><Text>下一页</Text></View>
+          </View>
         </View>
       </ScrollView>
     </View>

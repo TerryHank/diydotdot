@@ -92,6 +92,13 @@ export function PairSheet({
               <Text>{addButtonLabel}</Text>
             </View>
           </View>
+
+          <View className='pair-sheet__diagnostics'>
+            <Text className='pair-sheet__diagnostics-title'>连接诊断</Text>
+            <Text>{bleAvailable ? '✓ 微信蓝牙能力可用' : '× 当前基础库不支持蓝牙'}</Text>
+            <Text>{devices.length ? `✓ 已发现 ${devices.length} 台设备` : '· 等待发现附近设备'}</Text>
+            <Text>{bleConnectionStatus === 'connected' ? '✓ 当前 GATT 连接已建立' : '· 当前尚未连接设备'}</Text>
+          </View>
         </View>
 
         <View className='pair-sheet__footer'>

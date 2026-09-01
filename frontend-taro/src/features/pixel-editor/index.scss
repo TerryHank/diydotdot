@@ -79,7 +79,8 @@
 }
 
 .pixel-editor-weapp__viewport {
-  min-height: 720rpx;
+  box-sizing: border-box;
+  height: 720rpx;
   padding: 28rpx;
   border: 7rpx solid #bf701a;
   border-radius: 44rpx;
@@ -88,6 +89,31 @@
   background-position: 0 0, 0 20rpx, 20rpx -20rpx, -20rpx 0;
   background-size: 40rpx 40rpx;
 }
+
+.pixel-editor-weapp__canvas-scale { width: 100%; min-height: 650rpx; transition: transform .16s ease; }
+
+.pixel-editor-weapp__zoom-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68rpx 88rpx 92rpx 68rpx;
+  align-items: center;
+  gap: 10rpx;
+  color: #75400e;
+  font-size: 24rpx;
+  font-weight: 750;
+}
+
+.pixel-editor-weapp__zoom-row > view {
+  display: flex;
+  min-height: 58rpx;
+  align-items: center;
+  justify-content: center;
+  border: 3rpx solid #c87825;
+  border-radius: 14rpx;
+  background: #fff8e8;
+  font-size: 30rpx;
+}
+
+.pixel-editor-weapp__zoom-row > text:not(:first-child) { text-align: center; }
 
 .pixel-editor-weapp__viewport .canvas-container,
 .pixel-editor-weapp__viewport .preview-section {

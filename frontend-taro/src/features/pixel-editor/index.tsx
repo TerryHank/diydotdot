@@ -32,7 +32,7 @@ import {
 } from './model'
 import './index.scss'
 
-type EditorTool = 'pen' | 'eyedropper' | 'eraser' | 'fill' | 'select'
+type EditorTool = 'pen' | 'eyedropper' | 'eraser' | 'fill' | 'select' | 'pan'
 
 const HISTORY_LIMIT = 40
 
@@ -66,7 +66,8 @@ const DRAWING_TOOLS: ToolDefinition[] = [
   { value: 'eyedropper', label: '吸管', glyph: '◎' },
   { value: 'eraser', label: '橡皮擦', icon: eraserIcon, activeIcon: eraserActiveIcon },
   { value: 'fill', label: '填充', icon: fillIcon, activeIcon: fillActiveIcon },
-  { value: 'select', label: '选择', glyph: '✓' }
+  { value: 'select', label: '选格', glyph: '✓' },
+  { value: 'pan', label: '移动', glyph: '↔' }
 ]
 
 export function PixelEditorWeapp({
@@ -99,6 +100,7 @@ export function PixelEditorWeapp({
   const [selectedPreset, setSelectedPreset] = useState(palettePreset)
   const [showCodes, setShowCodes] = useState(false)
   const [selectedCells, setSelectedCells] = useState<Set<string>>(() => new Set())
+  const [canvasScale, setCanvasScale] = useState(1)
 
   const presetEntries = useMemo(() => Object.entries(presets), [presets])
   const presetColors = useMemo(
@@ -183,6 +185,8 @@ export function PixelEditorWeapp({
 
   function handleCellTouchStart(cell: { x: number; y: number }) {
     lastCellRef.current = null
+
+    if (tool === 'pan') return
 
     if (tool === 'eyedropper') {
       const code = workingMatrixRef.current[cell.y]?.[cell.x]
@@ -347,24 +351,37 @@ export function PixelEditorWeapp({
         </View>
       </View>
 
-      <View className='pixel-editor-weapp__viewport'>
-        <CanvasPanel
-          showUploadGuide={false}
-          uploadAreaMode='upload'
-          uploadAreaClassName='upload-area'
-          uploadAreaIcon='+'
-          uploadAreaText=''
-          uploadAreaHint=''
-          pixelMatrix={workingMatrix}
-          colorLookup={colorLookup}
-          blankCellStyle='white'
-          showCodes={showCodes}
-          selectedCells={selectedCells}
-          onPatternCellTouchStart={handleCellTouchStart}
-          onPatternCellTouchMove={handleCellTouchMove}
-          onPatternCellTouchEnd={finishStroke}
-        />
+      <View className='pixel-editor-weapp__zoom-row'>
+        <Text>查看工具</Text>
+        <View onClick={() => setCanvasScale((value) => Math.max(.65, Number((value - .15).toFixed(2))))}><Text>−</Text></View>
+        <Text>{Math.round(canvasScale * 100)}%</Text>
+        <View onClick={() => setCanvasScale(1)}><Text>适配</Text></View>
+        <View onClick={() => setCanvasScale((value) => Math.min(1.5, Number((value + .15).toFixed(2))))}><Text>＋</Text></View>
       </View>
+
+      <ScrollView className='pixel-editor-weapp__viewport' scrollX scrollY enhanced showScrollbar={false}>
+        <View
+          className='pixel-editor-weapp__canvas-scale'
+          style={{ transform: `scale(${canvasScale})`, transformOrigin: 'center top' }}
+        >
+          <CanvasPanel
+            showUploadGuide={false}
+            uploadAreaMode='upload'
+            uploadAreaClassName='upload-area'
+            uploadAreaIcon='+'
+            uploadAreaText=''
+            uploadAreaHint=''
+            pixelMatrix={workingMatrix}
+            colorLookup={colorLookup}
+            blankCellStyle='white'
+            showCodes={showCodes}
+            selectedCells={selectedCells}
+            onPatternCellTouchStart={handleCellTouchStart}
+            onPatternCellTouchMove={handleCellTouchMove}
+            onPatternCellTouchEnd={finishStroke}
+          />
+        </View>
+      </ScrollView>
 
       <View className='pixel-editor-weapp__correction'>
         <View className='pixel-editor-weapp__section-heading'>
