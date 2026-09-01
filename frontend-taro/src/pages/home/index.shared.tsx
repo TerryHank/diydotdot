@@ -620,7 +620,7 @@ export default function HomePage() {
         return
       }
 
-      await Taro.showLoading({ title: '内容安全检测中', mask: true })
+      void Taro.showLoading({ title: '内容安全检测中', mask: true })
       try {
         await assertWeappImageSafe(rawFilePath)
       } finally {
