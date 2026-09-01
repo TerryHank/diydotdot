@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import Taro from '@tarojs/taro'
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 import { AppTabBar } from '@/components/app-tab-bar'
@@ -13,6 +14,11 @@ import updateIcon from '@/assets/v14/profile/update.png'
 import { useHistoryStore } from '@/store/history-store'
 import { usePatternStore } from '@/store/pattern-store'
 import { useUserStore } from '@/store/user-store'
+import { getAccountProfile } from '@/services/account-service'
+import {
+  clearPrivateApiAccessToken,
+  getPrivateApiAccessToken
+} from '@/services/identity'
 import './index.scss'
 
 interface ProfileMenuItem {
@@ -28,6 +34,23 @@ export default function ProfilePage() {
   const isLoggedIn = useUserStore((state) => state.isLoggedIn)
   const nickname = useUserStore((state) => state.nickname)
   const avatarPath = useUserStore((state) => state.avatarPath)
+  const applyAuthenticatedUser = useUserStore((state) => state.applyAuthenticatedUser)
+  const logout = useUserStore((state) => state.logout)
+
+  useEffect(() => {
+    if (!isLoggedIn) return
+    const token = getPrivateApiAccessToken()
+    if (!token) {
+      logout()
+      return
+    }
+    void getAccountProfile(token)
+      .then(applyAuthenticatedUser)
+      .catch(() => {
+        clearPrivateApiAccessToken()
+        logout()
+      })
+  }, [applyAuthenticatedUser, isLoggedIn, logout])
 
   async function handleClearScreen() {
     const result = await Taro.showModal({
@@ -87,7 +110,7 @@ export default function ProfilePage() {
       showChevron: true,
       onClick: () => Taro.navigateTo({ url: '/pages/settings/index?section=disclaimer' })
     },
-    { key: 'update', label: '检查更新', icon: updateIcon, trailing: 'V14.2.7', onClick: handleUpdate }
+    { key: 'update', label: '检查更新', icon: updateIcon, trailing: 'V14.2.8', onClick: handleUpdate }
   ]
 
   return (

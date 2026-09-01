@@ -10,8 +10,12 @@ export function clearPrivateApiAccessToken() {
   return writePersistedState(ACCESS_TOKEN_STORAGE_KEY, '')
 }
 
+export function getPrivateApiAccessToken() {
+  return readPersistedState<string>(ACCESS_TOKEN_STORAGE_KEY, '').trim()
+}
+
 export function getPrivateApiHeaders(userId: string) {
-  const accessToken = readPersistedState<string>(ACCESS_TOKEN_STORAGE_KEY, '').trim()
+  const accessToken = getPrivateApiAccessToken()
   if (accessToken) {
     return {
       authorization: `Bearer ${accessToken}`

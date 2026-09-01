@@ -22,7 +22,16 @@ describe('user store session', () => {
 
   it('registers, edits bindings and logs out without discarding profile data', () => {
     const store = useUserStore.getState()
-    store.register('creator01', '创物小熊')
+    store.applyAuthenticatedUser({
+      id: 'user-1',
+      username: 'creator01',
+      nickname: '创物小熊',
+      email: '',
+      phone: '',
+      active: true,
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z'
+    })
     useUserStore.getState().setEmail('bear@example.com')
     useUserStore.getState().setPhone('13800138000')
     useUserStore.getState().logout()
@@ -37,7 +46,16 @@ describe('user store session', () => {
   })
 
   it('clears account fields when the account is deactivated', () => {
-    useUserStore.getState().register('creator02')
+    useUserStore.getState().applyAuthenticatedUser({
+      id: 'user-2',
+      username: 'creator02',
+      nickname: 'creator02',
+      email: '',
+      phone: '',
+      active: true,
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z'
+    })
     useUserStore.getState().deactivate()
     expect(useUserStore.getState()).toMatchObject({
       isLoggedIn: false,

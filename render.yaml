@@ -9,3 +9,23 @@
         value: 3.10.0
       - key: DASHSCOPE_API_KEY
         sync: false
+      - key: PIXELDOODLE_ENV
+        value: production
+      - key: PIXELDOODLE_AUTH_MODE
+        value: bearer_hmac
+      - key: PIXELDOODLE_AUTH_SECRET
+        sync: false
+      - key: PIXELDOODLE_AUTH_DEBUG_CODES
+        value: "false"
+      - key: PIXELDOODLE_SMS_WEBHOOK_URL
+        sync: false
+      - key: PIXELDOODLE_SMS_WEBHOOK_TOKEN
+        sync: false
+      - key: PIXELDOODLE_SMTP_HOST
+        sync: false
+      - key: PIXELDOODLE_SMTP_USER
+        sync: false
+      - key: PIXELDOODLE_SMTP_PASSWORD
+        sync: false
+      - key: PIXELDOODLE_SMTP_FROM
+        sync: false

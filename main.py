@@ -39,6 +39,8 @@ from core.commerce.device_registry import DeviceRegistryError
 from core.business_api import build_default_business_services, create_business_router
 from core.commerce.payment import PaymentAccessDeniedError, PaymentDomainError
 from core.gallery_archive import GalleryArchive
+from core.account_api import build_default_account_service, create_account_router
+from core.account_service import is_active_account_user
 
 
 app = FastAPI(title="BeadCraft", description="Perler Bead Pattern Generator", version="1.0.0")
@@ -115,6 +117,8 @@ GALLERY_DATA_DIR = Path(
 gallery_archive = GalleryArchive(GALLERY_DATA_DIR)
 business_services = build_default_business_services()
 app.include_router(create_business_router(business_services))
+account_service = build_default_account_service()
+app.include_router(create_account_router(account_service))
 
 
 def _device_lock_enabled() -> bool:
@@ -201,7 +205,10 @@ def _authorize_device_command(data: dict, request: Request) -> tuple[str, str] |
         )
 
     try:
-        user_id = resolve_request_identity(request.headers).user_id
+        identity = resolve_request_identity(request.headers)
+        if identity.auth_mode == "bearer_hmac" and not is_active_account_user(identity.user_id):
+            raise IdentityError("Account is inactive")
+        user_id = identity.user_id
         business_services.payments.authorize_device_access(
             user_id=user_id,
             device_id=device_id,
@@ -218,7 +225,10 @@ def _authorize_device_command(data: dict, request: Request) -> tuple[str, str] |
 
 def _record_device_activation(request: Request, device_id: str, access_token: str) -> None:
     try:
-        user_id = resolve_request_identity(request.headers).user_id
+        identity = resolve_request_identity(request.headers)
+        if identity.auth_mode == "bearer_hmac" and not is_active_account_user(identity.user_id):
+            raise IdentityError("Account is inactive")
+        user_id = identity.user_id
         business_services.payments.record_device_activation(
             user_id=user_id,
             device_id=device_id,

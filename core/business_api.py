@@ -17,6 +17,7 @@ from .auth import (
     resolve_request_identity,
     verify_admin_key,
 )
+from .account_service import is_active_account_user
 from .commerce.device_registry import (
     DeviceNotRegisteredError,
     DeviceRegistryError,
@@ -159,7 +160,10 @@ def build_default_business_services() -> BusinessServices:
 
 def _identity(request: Request) -> str:
     try:
-        return resolve_request_identity(request.headers).user_id
+        identity = resolve_request_identity(request.headers)
+        if identity.auth_mode == "bearer_hmac" and not is_active_account_user(identity.user_id):
+            raise IdentityError("Account is inactive")
+        return identity.user_id
     except IdentityError as error:
         status = 503 if "not configured" in str(error).lower() else 401
         raise HTTPException(status_code=status, detail=str(error)) from error

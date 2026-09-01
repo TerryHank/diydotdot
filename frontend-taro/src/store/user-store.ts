@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { UserProfile } from '@/types/community'
+import type { AccountUser } from '@/services/account-service'
 import {
   ensurePersistedString,
   readPersistedState,
@@ -54,8 +55,7 @@ function persist(profile: PersistedUserProfile) {
 }
 
 export interface UserStoreState extends PersistedUserProfile {
-  login: (username: string) => void
-  register: (username: string, nickname?: string) => void
+  applyAuthenticatedUser: (user: AccountUser) => void
   logout: () => void
   deactivate: () => void
   setNickname: (nickname: string) => void
@@ -69,25 +69,16 @@ export interface UserStoreState extends PersistedUserProfile {
 
 export const useUserStore = create<UserStoreState>((set, get) => ({
   ...initialProfile,
-  login: (username) => set(() => {
-    const normalizedUsername = username.trim()
+  applyAuthenticatedUser: (user) => set(() => {
     const nextProfile: PersistedUserProfile = {
       ...get(),
+      id: user.id,
       isLoggedIn: true,
-      username: normalizedUsername || get().username || `user${get().id.slice(-4)}`
-    }
-    persist(nextProfile)
-    return nextProfile
-  }),
-  register: (username, nickname) => set(() => {
-    const normalizedUsername = username.trim()
-    const normalizedNickname = nickname?.trim() || normalizedUsername
-    const nextProfile: PersistedUserProfile = {
-      ...get(),
-      isLoggedIn: true,
-      username: normalizedUsername,
-      nickname: normalizedNickname,
-      avatarSeed: normalizedNickname
+      username: user.username,
+      nickname: user.nickname,
+      avatarSeed: user.nickname,
+      email: user.email,
+      phone: user.phone
     }
     persist(nextProfile)
     return nextProfile

@@ -12,6 +12,7 @@ vi.mock('@tarojs/taro', () => ({
 import {
   ACCESS_TOKEN_STORAGE_KEY,
   clearPrivateApiAccessToken,
+  getPrivateApiAccessToken,
   getPrivateApiHeaders,
   setPrivateApiAccessToken
 } from '../identity'
@@ -28,6 +29,7 @@ describe('private API identity headers', () => {
   it('prefers an access token supplied by the production login provider', () => {
     expect(setPrivateApiAccessToken('token-123')).toBe(true)
     expect(storage.get(ACCESS_TOKEN_STORAGE_KEY)).toBe('token-123')
+    expect(getPrivateApiAccessToken()).toBe('token-123')
     expect(getPrivateApiHeaders('user-123')).toEqual({
       authorization: 'Bearer token-123'
     })
