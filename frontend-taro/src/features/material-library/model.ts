@@ -15,6 +15,7 @@ const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i
 const GRID_PATTERN = /^(?:[0-9a-f]{2})+$/i
 
 export const MATERIAL_SOURCE_OPTIONS = [
+  { value: 'pixdotdot-apk', label: 'PixDotDot 原素材库' },
   { value: 'kandipad', label: 'KandiPad' },
   { value: 'pindou-fun', label: 'Like拼豆' },
   { value: 'pindou-io', label: '拼豆.io' },

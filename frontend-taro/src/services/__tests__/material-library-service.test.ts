@@ -93,45 +93,31 @@ describe('material library service', () => {
     })
   })
 
-  it('falls back to the bundled gallery for remote errors and no-backend H5', async () => {
-    const work = galleryWork()
+  it('falls back to the APK-derived gallery for remote errors and no explicit backend', async () => {
     requestMock
       .mockResolvedValueOnce({
         statusCode: 503,
         data: { error: '画廊数据读取失败' }
       })
-      .mockResolvedValueOnce({
-        statusCode: 200,
-        data: {
-          schemaVersion: 1,
-          archiveTotal: 64268,
-          bundledTotal: 1,
-          works: [work]
-        }
-      })
 
     await expect(
       listMaterialGallery({
-        query: '皮卡丘 Pokemon',
-        category: '宝可梦',
+        query: '蛋壳 小企鹅',
+        category: '动物',
         boardSize: { width: 29, height: 29 }
       })
-    ).resolves.toEqual({
-      works: [work],
+    ).resolves.toMatchObject({
       hasMore: false,
       total: 1,
       page: 1,
       perPage: 20,
       delivery: 'offline',
-      archiveTotal: 64268,
-      bundledTotal: 1,
+      archiveTotal: 410,
+      bundledTotal: 60,
       fallbackReason: '画廊数据读取失败'
     })
     expect(requestMock).toHaveBeenNthCalledWith(1, {
-      url: 'https://gallery.example.com/api/gallery/list?page=1&per_page=20&q=%E7%9A%AE%E5%8D%A1%E4%B8%98%20Pokemon&category=%E5%AE%9D%E5%8F%AF%E6%A2%A6&max_width=29&max_height=29'
-    })
-    expect(requestMock).toHaveBeenNthCalledWith(2, {
-      url: '/static/gallery/offline-materials-v1.json'
+      url: 'https://gallery.example.com/api/gallery/list?page=1&per_page=20&q=%E8%9B%8B%E5%A3%B3%20%E5%B0%8F%E4%BC%81%E9%B9%85&category=%E5%8A%A8%E7%89%A9&max_width=29&max_height=29'
     })
 
     requestMock.mockResolvedValueOnce({
@@ -146,15 +132,15 @@ describe('material library service', () => {
     delete (globalThis as typeof globalThis & {
       __PIXELDOODLE_GALLERY_API_BASE_URL__?: string
     }).__PIXELDOODLE_GALLERY_API_BASE_URL__
-    requestMock.mockResolvedValueOnce({ statusCode: 404, data: {} })
     await expect(
-      listMaterialGallery({ query: '皮卡丘', boardSize: { width: 29, height: 29 } })
+      listMaterialGallery({ query: '小章鱼', boardSize: { width: 29, height: 29 } })
     ).resolves.toMatchObject({
-      works: [work],
       delivery: 'offline',
       total: 1
     })
-    await expect(getMaterialGalleryWork(7)).resolves.toEqual({ work })
-    expect(requestMock).toHaveBeenCalledTimes(4)
+    await expect(getMaterialGalleryWork(56476)).resolves.toMatchObject({
+      work: { id: 56476, source: 'pixdotdot-apk' }
+    })
+    expect(requestMock).toHaveBeenCalledTimes(2)
   })
 })

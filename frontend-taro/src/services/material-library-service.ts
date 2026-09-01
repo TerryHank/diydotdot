@@ -1,5 +1,5 @@
 import Taro from '@tarojs/taro'
-import { getApiBaseUrl } from './env'
+import { APK_MATERIAL_GALLERY } from '@/generated/apk-material-gallery'
 import type {
   MaterialGalleryDetailResponse,
   MaterialGalleryFilters,
@@ -19,7 +19,6 @@ interface OfflineMaterialGalleryPackage {
   works: MaterialGalleryListResponse['works']
 }
 
-const OFFLINE_GALLERY_URL = '/static/gallery/offline-materials-v1.json'
 let offlineGalleryPromise: Promise<OfflineMaterialGalleryPackage> | null = null
 
 function trimTrailingSlash(value: string) {
@@ -31,7 +30,7 @@ export function getGalleryApiBaseUrl() {
     .__PIXELDOODLE_GALLERY_API_BASE_URL__
   const processValue = (globalThis as GalleryApiGlobal).process?.env
     ?.TARO_APP_GALLERY_API_BASE_URL
-  return trimTrailingSlash((globalValue || processValue || getApiBaseUrl()).trim())
+  return trimTrailingSlash((globalValue || processValue || '').trim())
 }
 
 function getErrorMessage(statusCode: number, data: unknown) {
@@ -117,28 +116,19 @@ function validateRemoteListResponse(
 
 async function loadOfflineGallery() {
   if (!offlineGalleryPromise) {
-    offlineGalleryPromise = Taro.request<OfflineMaterialGalleryPackage>({
-      url: OFFLINE_GALLERY_URL
-    })
-      .then((response) => {
-        if (response.statusCode >= 400) {
-          throw new Error(`内置素材库读取失败（${response.statusCode}）`)
-        }
-        const payload = response.data
-        if (
-          payload?.schemaVersion !== 1 ||
-          !Array.isArray(payload.works) ||
-          payload.works.length !== payload.bundledTotal ||
-          !payload.works.every(isMaterialGalleryWork)
-        ) {
-          throw new Error('内置素材库数据格式无效')
-        }
-        return payload
-      })
-      .catch((error) => {
+    const payload = APK_MATERIAL_GALLERY as OfflineMaterialGalleryPackage
+    offlineGalleryPromise = Promise.resolve(payload).then((value) => {
+      if (
+        value.schemaVersion !== 1 ||
+        !Array.isArray(value.works) ||
+        value.works.length !== value.bundledTotal ||
+        !value.works.every(isMaterialGalleryWork)
+      ) {
         offlineGalleryPromise = null
-        throw error
-      })
+        throw new Error('内置素材库数据格式无效')
+      }
+      return value
+    })
   }
   return offlineGalleryPromise
 }
@@ -219,6 +209,9 @@ export function buildMaterialGalleryListPath(filters: MaterialGalleryFilters = {
 
 export function listMaterialGallery(filters: MaterialGalleryFilters = {}) {
   const baseUrl = getGalleryApiBaseUrl()
+  if (!baseUrl) {
+    return listOfflineMaterialGallery(filters)
+  }
   return requestGalleryJson<unknown>(
     baseUrl,
     buildMaterialGalleryListPath(filters)
@@ -244,7 +237,7 @@ export function getMaterialGalleryWork(id: number) {
     return Promise.reject(new Error('素材 ID 无效'))
   }
   const baseUrl = getGalleryApiBaseUrl()
-  if (!baseUrl && offlineGalleryPromise) {
+  if (!baseUrl) {
     return getOfflineMaterialGalleryWork(id)
   }
   return requestGalleryJson<MaterialGalleryDetailResponse>(
