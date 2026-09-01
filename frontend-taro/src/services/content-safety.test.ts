@@ -5,8 +5,10 @@ vi.mock('@/utils/runtime-env', () => ({ getRuntimeEnv: () => 'h5' }))
 
 import {
   createContentSafetyAdapter,
+  createWeappCloudClient,
   registerContentSafetyAdapter,
-  type ContentSafetyCloudClient
+  type ContentSafetyCloudClient,
+  type WeappCloudApi
 } from './content-safety'
 
 function createClient(overrides: Partial<ContentSafetyCloudClient> = {}) {
@@ -26,6 +28,51 @@ afterEach(() => {
 })
 
 describe('content safety adapter', () => {
+  it('settles native WeChat cloud operations through complete callbacks', async () => {
+    const cloud = {
+      init: vi.fn(),
+      uploadFile: vi.fn((input) => {
+        input.complete({ fileID: 'cloud://safe/native.jpg', errMsg: 'uploadFile:ok' })
+      }),
+      callFunction: vi.fn((input) => {
+        input.complete({
+          result: { success: true, suggest: 'pass' },
+          errMsg: 'callFunction:ok'
+        })
+      }),
+      deleteFile: vi.fn((input) => {
+        input.complete({ fileList: [], errMsg: 'deleteFile:ok' })
+      })
+    } as unknown as WeappCloudApi
+    const adapter = createContentSafetyAdapter(createWeappCloudClient(cloud), {
+      timeoutMs: 50
+    })
+
+    await expect(adapter.checkImage('/tmp/native.jpg')).resolves.toBeUndefined()
+    expect(cloud.uploadFile).toHaveBeenCalledTimes(1)
+    expect(cloud.callFunction).toHaveBeenCalledTimes(1)
+    expect(cloud.deleteFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a native WeChat complete callback that reports failure', async () => {
+    const cloud = {
+      init: vi.fn(),
+      uploadFile: vi.fn((input) => {
+        input.complete({ errMsg: 'uploadFile:fail network timeout' })
+      }),
+      callFunction: vi.fn(),
+      deleteFile: vi.fn()
+    } as unknown as WeappCloudApi
+    const adapter = createContentSafetyAdapter(createWeappCloudClient(cloud), {
+      timeoutMs: 50
+    })
+
+    await expect(adapter.checkImage('/tmp/native.jpg')).rejects.toThrow(
+      '内容安全检查暂不可用，请稍后重试'
+    )
+    expect(cloud.callFunction).not.toHaveBeenCalled()
+  })
+
   it('checks an uploaded image and always removes the temporary cloud file', async () => {
     const client = createClient()
     const adapter = createContentSafetyAdapter(client, {

@@ -132,8 +132,19 @@ const EXAMPLE_ITEMS: ExampleGalleryItem[] = [
 ]
 
 const LOCAL_GENERATION_CANVAS_ID = 'local-generation-canvas'
+const CONTENT_SAFETY_FLOW_TIMEOUT_MS = 30_000
 
 type WeappHomeStage = 'landing' | 'setup' | 'tool'
+
+interface WeappUiApi {
+  showLoading?: (input: { title: string; mask?: boolean }) => unknown
+  hideLoading?: () => unknown
+  showToast?: (input: {
+    title: string
+    icon?: 'success' | 'error' | 'loading' | 'none'
+    duration?: number
+  }) => unknown
+}
 
 type WeappLocalCanvasNode = HTMLCanvasElement & {
   width: number
@@ -173,6 +184,50 @@ function sanitizePatternTitle(raw: string) {
   }
 
   return trimmed.replace(/\.[A-Za-z0-9]+$/, '')
+}
+
+function getWeappUiApi() {
+  return typeof globalThis !== 'undefined'
+    ? (globalThis as { wx?: WeappUiApi }).wx
+    : undefined
+}
+
+function showBlockingStatus(title: string) {
+  const wxLike = getWeappUiApi()
+  if (typeof wxLike?.showLoading === 'function') {
+    wxLike.showLoading({ title, mask: true })
+    return
+  }
+  void Taro.showLoading({ title, mask: true })
+}
+
+function hideBlockingStatus() {
+  const wxLike = getWeappUiApi()
+  try {
+    wxLike?.hideLoading?.()
+  } catch {}
+  void hideLoadingSafely(() => Taro.hideLoading())
+}
+
+function showNativeStatus(title: string, icon: 'success' | 'none' = 'none') {
+  const wxLike = getWeappUiApi()
+  if (typeof wxLike?.showToast === 'function') {
+    wxLike.showToast({ title, icon, duration: 1800 })
+    return
+  }
+  void Taro.showToast({ title, icon, duration: 1800 })
+}
+
+function withFlowTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return Promise.race([
+    promise,
+    new Promise<T>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), timeoutMs)
+    })
+  ]).finally(() => {
+    if (timer) clearTimeout(timer)
+  })
 }
 
 function getWeappMenuButtonRect(): WeappMenuButtonRect | null {
@@ -608,7 +663,7 @@ export default function HomePage() {
     try {
       const result = await Taro.chooseImage({
         count: 1,
-        sizeType: ['original'],
+        sizeType: ['compressed'],
         sourceType: ['album', 'camera']
       })
       const selected = result.tempFiles[0]
@@ -619,12 +674,17 @@ export default function HomePage() {
         return
       }
 
-      void Taro.showLoading({ title: '内容安全检测中', mask: true })
+      showBlockingStatus('内容安全检测中')
       try {
-        await assertWeappImageSafe(rawFilePath)
+        await withFlowTimeout(
+          assertWeappImageSafe(rawFilePath),
+          CONTENT_SAFETY_FLOW_TIMEOUT_MS,
+          '内容安全检查超时，请重试'
+        )
       } finally {
-        void hideLoadingSafely(() => Taro.hideLoading())
+        hideBlockingStatus()
       }
+      showNativeStatus('检测通过', 'success')
 
       let filePath = rawFilePath
       if (currentEnv === 'weapp' && typeof Taro.cropImage === 'function') {
@@ -649,7 +709,11 @@ export default function HomePage() {
         filePath.split('/').filter(Boolean).pop() ||
         rawFilePath.split('/').filter(Boolean).pop()
       await runGenerate(filePath, fileName)
+      if (currentEnv === 'weapp') {
+        setWeappHomeStage('tool')
+      }
     } catch (error) {
+      hideBlockingStatus()
       if (
         error &&
         typeof error === 'object' &&
@@ -659,7 +723,9 @@ export default function HomePage() {
         return
       }
 
-      showToast(error instanceof Error ? error.message : '图片上传失败')
+      const message = error instanceof Error ? error.message : '图片上传失败'
+      showToast(message)
+      showNativeStatus(message)
     }
   }
 

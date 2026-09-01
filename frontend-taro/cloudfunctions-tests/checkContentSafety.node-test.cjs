@@ -116,6 +116,7 @@ test('pins the cloud runtime dependency used by the deployed function', () => {
       'utf8'
     )
   )
+  assert.equal(config.timeout, 20)
   assert.deepEqual(config.permissions.openapi, [
     'security.msgSecCheck',
     'security.imgSecCheck'

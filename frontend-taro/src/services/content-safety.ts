@@ -4,7 +4,7 @@ import { getRuntimeEnv } from '@/utils/runtime-env'
 const UNSAFE_CONTENT_MESSAGE = '所发布内容含违规信息'
 const SERVICE_UNAVAILABLE_MESSAGE = '内容安全检查暂不可用，请稍后重试'
 const WEAPP_CONTENT_SAFETY_ENV_ID = 'cloud1-d3g4xt39r26199032'
-const DEFAULT_OPERATION_TIMEOUT_MS = 15_000
+const DEFAULT_OPERATION_TIMEOUT_MS = 20_000
 
 interface ContentSafetyResult {
   success?: boolean
@@ -24,6 +24,28 @@ export interface ContentSafetyCloudClient {
 export interface ContentSafetyAdapter {
   checkImage(filePath: string): Promise<void>
   checkText(content: string, scene: 2 | 3): Promise<void>
+}
+
+interface WeappCloudCallbacks<T> {
+  success: (result: T) => void
+  fail: (error: unknown) => void
+  complete: (result: T | { errMsg?: string }) => void
+}
+
+export interface WeappCloudApi {
+  init(input: { env: string; traceUser: boolean }): void
+  uploadFile(input: {
+    cloudPath: string
+    filePath: string
+  } & WeappCloudCallbacks<{ fileID: string; errMsg?: string }>): unknown
+  callFunction(input: {
+    name: 'checkContentSafety'
+    data: Record<string, unknown>
+    config: { env: string }
+  } & WeappCloudCallbacks<{ result?: unknown; errMsg?: string }>): unknown
+  deleteFile(input: {
+    fileList: string[]
+  } & WeappCloudCallbacks<{ fileList?: unknown[]; errMsg?: string }>): unknown
 }
 
 let registeredAdapter: ContentSafetyAdapter | null = null
@@ -57,6 +79,40 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   ]).finally(() => {
     if (timer) {
       clearTimeout(timer)
+    }
+  })
+}
+
+function callbackOperation<T>(
+  start: (callbacks: WeappCloudCallbacks<T>) => unknown
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false
+    const finish = (handler: (value: never) => void, value: unknown) => {
+      if (settled) return
+      settled = true
+      handler(value as never)
+    }
+
+    try {
+      start({
+        success: (result) => finish(resolve, result),
+        fail: (error) => finish(reject, error),
+        complete: (result) => {
+          if (settled) return
+          const errMsg =
+            result && typeof result === 'object' && 'errMsg' in result
+              ? String(result.errMsg || '')
+              : ''
+          if (!errMsg || errMsg.endsWith(':ok')) {
+            finish(resolve, result)
+          } else {
+            finish(reject, result)
+          }
+        }
+      })
+    } catch (error) {
+      finish(reject, error)
     }
   })
 }
@@ -124,8 +180,39 @@ export function createContentSafetyAdapter(
   }
 }
 
+export function createWeappCloudClient(
+  cloud: WeappCloudApi,
+  envId = WEAPP_CONTENT_SAFETY_ENV_ID
+): ContentSafetyCloudClient {
+  return {
+    uploadFile(input) {
+      return callbackOperation((callbacks) =>
+        cloud.uploadFile({ ...input, ...callbacks })
+      )
+    },
+    callFunction(input) {
+      return callbackOperation((callbacks) =>
+        cloud.callFunction({
+          ...input,
+          config: { env: envId },
+          ...callbacks
+        })
+      )
+    },
+    deleteFile(fileID) {
+      return callbackOperation((callbacks) =>
+        cloud.deleteFile({ fileList: [fileID], ...callbacks })
+      ).then(() => undefined)
+    }
+  }
+}
+
 function createWeappClient(): ContentSafetyCloudClient | null {
-  const cloud = Taro.cloud
+  const wxCloud =
+    typeof globalThis !== 'undefined'
+      ? (globalThis as { wx?: { cloud?: WeappCloudApi } }).wx?.cloud
+      : undefined
+  const cloud = wxCloud ?? (Taro.cloud as unknown as WeappCloudApi | undefined)
   if (!cloud || typeof cloud.uploadFile !== 'function' || typeof cloud.callFunction !== 'function') {
     return null
   }
@@ -133,21 +220,7 @@ function createWeappClient(): ContentSafetyCloudClient | null {
     cloud.init({ env: WEAPP_CONTENT_SAFETY_ENV_ID, traceUser: true })
     cloudInitialized = true
   }
-
-  return {
-    async uploadFile(input) {
-      return cloud.uploadFile(input)
-    },
-    async callFunction(input) {
-      return cloud.callFunction({
-        ...input,
-        config: { env: WEAPP_CONTENT_SAFETY_ENV_ID }
-      })
-    },
-    async deleteFile(fileID) {
-      await cloud.deleteFile({ fileList: [fileID] })
-    }
-  }
+  return createWeappCloudClient(cloud)
 }
 
 export function registerContentSafetyAdapter(adapter: ContentSafetyAdapter | null) {
