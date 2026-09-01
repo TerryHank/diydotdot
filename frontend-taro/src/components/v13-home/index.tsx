@@ -1,13 +1,18 @@
 import { Image, Text, View } from '@tarojs/components'
+import backIcon from '@/assets/v13/common/back.png'
 import linkIcon from '@/assets/v13/common/link.png'
 import powerIcon from '@/assets/v13/common/power.png'
 import homeBackground from '@/assets/v13/home/background.png'
+import cardFreeCreate from '@/assets/v13/home/card-free-create.png'
 import cardLibrary from '@/assets/v13/home/card-library.png'
 import cardPhotoImport from '@/assets/v13/home/card-photo-import.png'
+import cardPixelImport from '@/assets/v13/home/card-pixel-import.png'
 import homeHero from '@/assets/v13/home/hero.png'
 import homeLogo from '@/assets/v13/home/logo.png'
+import buttonFreeCreate from '@/assets/v13/home/button-free-create.png'
 import buttonLibrary from '@/assets/v13/home/button-library.png'
 import buttonPhotoImport from '@/assets/v13/home/button-photo-import.png'
+import buttonPixelImport from '@/assets/v13/home/button-pixel-import.png'
 import './index.scss'
 
 interface V13HomeLandingProps {
@@ -22,9 +27,23 @@ interface V13HomeLandingProps {
 
 const HOME_ACTIONS = [
   {
+    key: 'free-create',
+    title: '自由创作',
+    subtitle: '激发想象，随心创作',
+    card: cardFreeCreate,
+    button: buttonFreeCreate
+  },
+  {
+    key: 'pixel-import',
+    title: '导入像素画',
+    subtitle: '保留硬边，不平滑原像素',
+    card: cardPixelImport,
+    button: buttonPixelImport
+  },
+  {
     key: 'photo-import',
-    title: '上传图片',
-    subtitle: '选择照片并生成拼豆图',
+    title: '照片转拼豆',
+    subtitle: '等比取样，量化为拼豆色',
     card: cardPhotoImport,
     button: buttonPhotoImport
   },
@@ -39,12 +58,16 @@ const HOME_ACTIONS = [
 
 export function V13HomeLanding({
   hasLocalDraft,
+  onCreate,
+  onPixelImport,
   onPhotoImport,
   onOpenLibrary,
   onOpenConnection,
   onRestoreDraft
 }: V13HomeLandingProps) {
   const handlers = {
+    'free-create': onCreate,
+    'pixel-import': onPixelImport,
     'photo-import': onPhotoImport,
     library: onOpenLibrary
   }
@@ -53,7 +76,7 @@ export function V13HomeLanding({
     <View className='v13-home'>
       <Image className='v13-home__background' mode='widthFix' src={homeBackground} />
       <View className='v13-home__header'>
-        <View className='v13-round-action' hoverClass='v13-tap-hover' onClick={onPhotoImport}>
+        <View className='v13-round-action' hoverClass='v13-tap-hover' onClick={onCreate}>
           <Image mode='aspectFit' src={powerIcon} />
         </View>
         <Image className='v13-home__logo' mode='aspectFit' src={homeLogo} />
@@ -92,6 +115,83 @@ export function V13HomeLanding({
             <Text>恢复上次本地草稿</Text>
           </View>
         ) : null}
+      </View>
+    </View>
+  )
+}
+
+interface SetupOption {
+  id: string
+  label: string
+}
+
+interface V13CreationSetupProps {
+  boardOptions: SetupOption[]
+  paletteOptions: SetupOption[]
+  selectedBoard: string
+  selectedPalette: string
+  onBack: () => void
+  onBoardChange: (value: string) => void
+  onPaletteChange: (value: string) => void
+  onStart: () => void
+}
+
+export function V13CreationSetup({
+  boardOptions,
+  paletteOptions,
+  selectedBoard,
+  selectedPalette,
+  onBack,
+  onBoardChange,
+  onPaletteChange,
+  onStart
+}: V13CreationSetupProps) {
+  return (
+    <View className='v13-setup'>
+      <View className='v13-page-header'>
+        <View className='v13-page-header__back' hoverClass='v13-tap-hover' onClick={onBack}>
+          <Image mode='aspectFit' src={backIcon} />
+        </View>
+        <Text className='v13-page-header__title'>参数选择</Text>
+        <View />
+      </View>
+
+      <View className='v13-setup__panel'>
+        <View className='v13-choice-group'>
+          <Text className='v13-choice-group__legend'>配色方案</Text>
+          <View className='v13-choice-group__options'>
+            {paletteOptions.map((option) => (
+              <View
+                key={option.id}
+                className={`v13-choice-button ${selectedPalette === option.id ? 'is-active' : ''}`}
+                hoverClass='v13-tap-hover'
+                onClick={() => onPaletteChange(option.id)}
+              >
+                <Text>{option.label}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View className='v13-choice-group'>
+          <Text className='v13-choice-group__legend'>钉板尺寸</Text>
+          <View className='v13-choice-group__options'>
+            {boardOptions.map((option) => (
+              <View
+                key={option.id}
+                className={`v13-choice-button ${selectedBoard === option.id ? 'is-active' : ''}`}
+                hoverClass='v13-tap-hover'
+                onClick={() => onBoardChange(option.id)}
+              >
+                <Text>{option.label}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      </View>
+
+      <View className='v13-setup__start' hoverClass='v13-tap-hover' onClick={onStart}>
+        <Text>开始创作</Text>
       </View>
     </View>
   )

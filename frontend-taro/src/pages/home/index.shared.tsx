@@ -25,13 +25,16 @@ import { ProfileAvatar } from '@/components/profile-avatar'
 import { SettingsSheet } from '@/components/settings-sheet'
 import { ToastHost } from '@/components/toast-host'
 import { Toolbar } from '@/components/toolbar'
+import { V14ImportGuide } from '@/components/v14-import-guide'
 import {
+  V13CreationSetup,
   V13HomeLanding
 } from '@/components/v13-home'
 import {
   BOARD_SIZE_OPTIONS,
   buildPixelColorSummary,
-  countPlacedBeads
+  countPlacedBeads,
+  createEmptyPixelMatrix
 } from '@/features/pixel-editor/model'
 import { PixelEditorWeapp } from '@/features/pixel-editor'
 import { publishCommunityPost } from '@/services/community-service'
@@ -130,7 +133,7 @@ const EXAMPLE_ITEMS: ExampleGalleryItem[] = [
 
 const LOCAL_GENERATION_CANVAS_ID = 'local-generation-canvas'
 
-type WeappHomeStage = 'landing' | 'tool'
+type WeappHomeStage = 'landing' | 'setup' | 'tool'
 
 type WeappLocalCanvasNode = HTMLCanvasElement & {
   width: number
@@ -218,6 +221,7 @@ export default function HomePage() {
   const [shareTitle, setShareTitle] = useState('')
   const [shareDescription, setShareDescription] = useState('')
   const [isPublishing, setIsPublishing] = useState(false)
+  const [weappImportMode, setWeappImportMode] = useState<'pixel-art' | 'photo' | null>(null)
   const [weappHomeStage, setWeappHomeStage] = useState<WeappHomeStage>(() =>
     hasGeneratedPattern(usePatternStore.getState().pixelMatrix) ? 'tool' : 'landing'
   )
@@ -831,6 +835,29 @@ export default function HomePage() {
     }
   }
 
+  function handleCreateBlankCanvas() {
+    const store = usePatternStore.getState()
+    const nextMatrix = createEmptyPixelMatrix(store.boardSize.width, store.boardSize.height)
+
+    store.clear()
+    usePatternStore.setState({
+      pixelMatrix: nextMatrix,
+      gridSize: store.boardSize,
+      totalBeads: 0,
+      colorSummary: [],
+      sessionId: `local-edit-${Date.now()}`
+    })
+    setShareTitle('未命名作品')
+    setWeappHomeStage('tool')
+  }
+
+  function handleSetupBoardChange(boardId: string) {
+    const option = BOARD_SIZE_OPTIONS.find((item) => item.id === boardId)
+    if (option) {
+      handleChangeBoardSize({ width: option.width, height: option.height })
+    }
+  }
+
   function syncWeappEditedPattern(nextMatrix: Array<Array<string | null>>) {
     const summary = buildPixelColorSummary(nextMatrix, fullPaletteList)
     usePatternStore.setState((state) => ({
@@ -849,7 +876,7 @@ export default function HomePage() {
   function handleSaveWeappEditor() {
     rememberGeneratedPattern({
       title: shareTitle || '未命名作品',
-      sourceLabel: originalImage ? '图片创作' : '素材编辑'
+      sourceLabel: originalImage ? '图片创作' : '自由创作'
     })
     showToast('作品已保存到本地图库')
   }
@@ -1120,7 +1147,12 @@ export default function HomePage() {
     BOARD_SIZE_OPTIONS.find(
       (option) => option.width === boardSize.width && option.height === boardSize.height
     )?.label ?? `${boardSize.width} × ${boardSize.height}`
+  const selectedBoardId =
+    BOARD_SIZE_OPTIONS.find(
+      (option) => option.width === boardSize.width && option.height === boardSize.height
+    )?.id ?? BOARD_SIZE_OPTIONS[0].id
   const showWeappLanding = currentEnv === 'weapp' && weappHomeStage === 'landing'
+  const showWeappSetup = currentEnv === 'weapp' && weappHomeStage === 'setup'
   const showWeappEditor = currentEnv === 'weapp' && weappHomeStage === 'tool'
   const showLegacyTool = currentEnv !== 'weapp'
 
@@ -1131,22 +1163,41 @@ export default function HomePage() {
           v14
         </View>
       ) : null}
-      {showWeappLanding ? (
+      {showWeappLanding || showWeappSetup ? (
         <View
           className='v13-home-shell'
           style={{ paddingTop: `${weappChromeMetrics.pageTopPadding}px` }}
         >
-          <V13HomeLanding
-            hasLocalDraft={false}
-            onCreate={() => void handlePickImage()}
-            onPixelImport={() => void handlePickImage()}
-            onPhotoImport={() => void handlePickImage()}
-            onOpenLibrary={() => {
-              void Taro.navigateTo({ url: '/pages/materials/index' })
-            }}
-            onOpenConnection={() => void handleOpenPairSheet()}
-            onRestoreDraft={() => undefined}
-          />
+          {showWeappSetup ? (
+            <V13CreationSetup
+              boardOptions={BOARD_SIZE_OPTIONS.map((option) => ({
+                id: option.id,
+                label: option.label
+              }))}
+              paletteOptions={Object.entries(presets).map(([id, preset]) => ({
+                id,
+                label: preset.label
+              }))}
+              selectedBoard={selectedBoardId}
+              selectedPalette={palettePreset}
+              onBack={() => setWeappHomeStage('landing')}
+              onBoardChange={handleSetupBoardChange}
+              onPaletteChange={(value) => usePatternStore.getState().setPalettePreset(value)}
+              onStart={handleCreateBlankCanvas}
+            />
+          ) : (
+            <V13HomeLanding
+              hasLocalDraft={false}
+              onCreate={() => setWeappHomeStage('setup')}
+              onPixelImport={() => setWeappImportMode('pixel-art')}
+              onPhotoImport={() => setWeappImportMode('photo')}
+              onOpenLibrary={() => {
+                void Taro.navigateTo({ url: '/pages/materials/index' })
+              }}
+              onOpenConnection={() => void handleOpenPairSheet()}
+              onRestoreDraft={() => undefined}
+            />
+          )}
         </View>
       ) : null}
       {showWeappEditor ? (
@@ -1314,6 +1365,16 @@ export default function HomePage() {
           id={LOCAL_GENERATION_CANVAS_ID}
           type='2d'
           className='local-generation-canvas'
+        />
+      ) : null}
+      {currentEnv === 'weapp' && weappImportMode ? (
+        <V14ImportGuide
+          mode={weappImportMode}
+          onCancel={() => setWeappImportMode(null)}
+          onChoose={() => {
+            setWeappImportMode(null)
+            void handlePickImage()
+          }}
         />
       ) : null}
       <PairSheet

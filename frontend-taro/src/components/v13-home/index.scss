@@ -42,7 +42,8 @@
   height: 86rpx;
 }
 
-.v13-round-action {
+.v13-round-action,
+.v13-page-header__back {
   display: flex;
   width: 86rpx;
   height: 86rpx;
@@ -51,7 +52,8 @@
   border-radius: 50%;
 }
 
-.v13-round-action image {
+.v13-round-action image,
+.v13-page-header__back image {
   width: 100%;
   height: 100%;
 }
@@ -117,6 +119,10 @@
   color: #87273b;
 }
 
+.v13-entry-card--pixel-import .v13-entry-card__copy {
+  color: #925200;
+}
+
 .v13-entry-card--photo-import .v13-entry-card__copy {
   color: #155980;
 }
@@ -159,4 +165,95 @@
   color: #79420f;
   font-size: 24rpx;
   font-weight: 750;
+}
+
+.v13-setup {
+  display: flex;
+  min-height: calc(100vh - 150rpx);
+  padding: 24rpx 34rpx 54rpx;
+  flex-direction: column;
+  background: #fffaf2;
+}
+
+.v13-page-header {
+  display: grid;
+  grid-template-columns: 86rpx minmax(0, 1fr) 86rpx;
+  align-items: center;
+}
+
+.v13-page-header__title {
+  color: #79420f;
+  font-size: 52rpx;
+  font-weight: 800;
+  text-align: center;
+}
+
+.v13-setup__panel {
+  display: flex;
+  min-height: 900rpx;
+  margin-top: 52rpx;
+  padding: 34rpx;
+  gap: 44rpx;
+  flex-direction: column;
+  border: 7rpx solid #c7781c;
+  border-radius: 34rpx;
+  background: #f8dca9;
+}
+
+.v13-choice-group {
+  min-width: 0;
+}
+
+.v13-choice-group__legend {
+  display: block;
+  margin-bottom: 24rpx;
+  color: #3e352b;
+  font-size: 32rpx;
+  font-weight: 800;
+}
+
+.v13-choice-group__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+}
+
+.v13-choice-group:first-child .v13-choice-button {
+  width: 238rpx;
+}
+
+.v13-choice-button {
+  display: flex;
+  min-height: 78rpx;
+  padding: 0 26rpx;
+  align-items: center;
+  justify-content: center;
+  border: 5rpx solid #b96f1d;
+  border-radius: 20rpx;
+  background: rgba(255, 250, 239, 0.88);
+  color: #2f261e;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.v13-choice-button.is-active {
+  border-color: #fff;
+  background: #d18a2d;
+  color: #fff;
+  box-shadow: 0 0 0 5rpx #d18a2d;
+}
+
+.v13-setup__start {
+  display: flex;
+  width: 640rpx;
+  min-height: 104rpx;
+  margin: auto auto 0;
+  align-items: center;
+  justify-content: center;
+  border: 8rpx solid #c7781c;
+  border-radius: 999rpx;
+  background: #f8c774;
+  color: #79420f;
+  font-size: 42rpx;
+  font-weight: 800;
 }
