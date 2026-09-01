@@ -103,7 +103,7 @@ describe('material library service', () => {
     await expect(
       listMaterialGallery({
         query: '蛋壳 小企鹅',
-        category: '动物',
+        category: 'PixDotDot',
         boardSize: { width: 29, height: 29 }
       })
     ).resolves.toMatchObject({
@@ -112,12 +112,12 @@ describe('material library service', () => {
       page: 1,
       perPage: 20,
       delivery: 'offline',
-      archiveTotal: 410,
-      bundledTotal: 60,
+      archiveTotal: 337,
+      bundledTotal: 20,
       fallbackReason: '画廊数据读取失败'
     })
     expect(requestMock).toHaveBeenNthCalledWith(1, {
-      url: 'https://gallery.example.com/api/gallery/list?page=1&per_page=20&q=%E8%9B%8B%E5%A3%B3%20%E5%B0%8F%E4%BC%81%E9%B9%85&category=%E5%8A%A8%E7%89%A9&max_width=29&max_height=29'
+      url: 'https://gallery.example.com/api/gallery/list?page=1&per_page=20&q=%E8%9B%8B%E5%A3%B3%20%E5%B0%8F%E4%BC%81%E9%B9%85&category=PixDotDot&max_width=29&max_height=29'
     })
 
     requestMock.mockResolvedValueOnce({

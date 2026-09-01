@@ -102,6 +102,9 @@ const MaterialPreviewCanvas = memo(function MaterialPreviewCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
+    if (work.imageUrl) {
+      return
+    }
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d')
     if (!canvas || !context) {
@@ -131,6 +134,10 @@ const MaterialPreviewCanvas = memo(function MaterialPreviewCanvas({
       context.fillRect(0, 0, work.width, work.height)
     }
   }, [work])
+
+  if (work.imageUrl) {
+    return <img className='material-card__source-image' src={work.imageUrl} alt={`${work.title} 原始素材`} />
+  }
 
   return (
     <canvas
@@ -264,6 +271,43 @@ export default function MaterialsPageH5() {
     if (patternState.fullPaletteList.length === 0) {
       await patternState.loadPalette()
       patternState = usePatternStore.getState()
+    }
+    if (response.work.imageUrl) {
+      patternState.setBoardSize(selectedBoard)
+      patternState.setLedSize(Math.max(selectedBoard.width, selectedBoard.height))
+      const generated = await usePatternStore.getState().generateFromFile(
+        response.work.imageUrl,
+        {
+          fileName: response.work.title,
+          gridWidth: selectedBoard.width,
+          gridHeight: selectedBoard.height,
+          palettePreset: patternState.palettePreset
+        }
+      )
+      return {
+        work: response.work,
+        payload: {
+          version: 1 as const,
+          kind: 'material-library' as const,
+          importId: `material-${response.work.source}-${response.work.id}-${Date.now()}`,
+          createdAt: new Date().toISOString(),
+          title: response.work.title,
+          material: {
+            id: response.work.id,
+            source: response.work.source,
+            category: response.work.category,
+            tags: [...response.work.tags],
+            originalSize: { width: response.work.width, height: response.work.height }
+          },
+          boardSize: { ...generated.grid_size },
+          palettePreset: generated.palette_preset,
+          pixelMatrix: generated.pixel_matrix,
+          colorSummary: generated.color_summary,
+          totalBeads: generated.total_beads,
+          colorMapping: []
+        },
+        patternState: usePatternStore.getState()
+      }
     }
     const targetColors = getPresetColors(
       patternState.fullPaletteList,
@@ -498,7 +542,7 @@ export default function MaterialsPageH5() {
                   <h2 title={work.title}>{work.title}</h2>
                   <div className='material-card__meta'>
                     <span>{work.width} × {work.height}</span>
-                    <span>{work.palette.length} 色</span>
+                    <span>{work.imageUrl ? work.original?.uploadTime.slice(0, 10) : `${work.palette.length} 色`}</span>
                   </div>
                   <div className='material-card__badges'>
                     <span className='material-card__category'>{work.category}</span>

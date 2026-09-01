@@ -40,6 +40,7 @@ import { useHistoryStore } from '@/store/history-store'
 import { usePatternStore } from '@/store/pattern-store'
 import type { MaterialGalleryWork } from '@/types/material-library'
 import { readPersistedState, writePersistedState } from '@/utils/persistence'
+import { resolveWeappUploadablePath } from '@/utils/weapp-upload'
 import './index.scss'
 
 const SIZE_RANGE_OPTIONS: V14SizeRangeOption[] = [
@@ -178,6 +179,46 @@ export default function MaterialsPage() {
     if (!state.fullPaletteList.length) {
       await state.loadPalette()
       state = usePatternStore.getState()
+    }
+    if (response.work.imageUrl) {
+      const sourcePath = await resolveWeappUploadablePath(
+        response.work.imageUrl,
+        `material_${response.work.id}.${response.work.original?.format || 'png'}`
+      )
+      state.setBoardSize(selectedBoard)
+      state.setLedSize(Math.max(selectedBoard.width, selectedBoard.height))
+      const generated = await usePatternStore.getState().generateFromFile(sourcePath, {
+        fileName: response.work.title,
+        gridWidth: selectedBoard.width,
+        gridHeight: selectedBoard.height,
+        palettePreset: state.palettePreset
+      })
+      return {
+        work: response.work,
+        payload: {
+          version: 1 as const,
+          kind: 'material-library' as const,
+          importId: `material-${response.work.source}-${response.work.id}-${Date.now()}`,
+          createdAt: new Date().toISOString(),
+          title: response.work.title,
+          material: {
+            id: response.work.id,
+            source: response.work.source,
+            category: response.work.category,
+            tags: [...response.work.tags],
+            originalSize: {
+              width: response.work.width,
+              height: response.work.height
+            }
+          },
+          boardSize: { ...generated.grid_size },
+          palettePreset: generated.palette_preset,
+          pixelMatrix: generated.pixel_matrix,
+          colorSummary: generated.color_summary,
+          totalBeads: generated.total_beads,
+          colorMapping: []
+        }
+      }
     }
     const targetColors = getPresetColors(
       state.fullPaletteList,
@@ -385,17 +426,21 @@ export default function MaterialsPage() {
               {visibleWorks.map((work) => (
                 <View className='materials-weapp-card' key={`${work.source}:${work.id}`}>
                   <View className='materials-weapp-card__preview'>
-                    <View className='materials-weapp-card__pixel-grid'>
-                      {previewCells(work).map((cell) => (
-                        <View key={cell.key} style={{ backgroundColor: cell.color }} />
-                      ))}
-                    </View>
+                    {work.imageUrl ? (
+                      <Image mode='aspectFit' src={work.imageUrl} />
+                    ) : (
+                      <View className='materials-weapp-card__pixel-grid'>
+                        {previewCells(work).map((cell) => (
+                          <View key={cell.key} style={{ backgroundColor: cell.color }} />
+                        ))}
+                      </View>
+                    )}
                   </View>
                   <View className='materials-weapp-card__title-row'>
                     <Text>{work.title}</Text>
                     <Text>{work.width}×{work.height}</Text>
                   </View>
-                  <Text className='materials-weapp-card__meta'>{work.palette.length} 色 · {work.category || '其他'}</Text>
+                  <Text className='materials-weapp-card__meta'>{work.imageUrl ? `${work.original?.categoryName || work.category} · ${work.original?.uploadTime.slice(0, 10) || ''}` : `${work.palette.length} 色 · ${work.category || '其他'}`}</Text>
                   <Text className='materials-weapp-card__meta'>{getMaterialSourceLabel(work.source)}</Text>
                   <View className='materials-weapp-card__actions'>
                     <Text onClick={() => void saveMaterial(work.id)}>收藏</Text>

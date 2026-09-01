@@ -295,6 +295,13 @@
   background-size: 16px 16px;
 }
 
+.material-card__source-image {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
 .material-card__canvas {
   max-width: 92%;
   max-height: 92%;

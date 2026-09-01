@@ -19,6 +19,23 @@ export interface MaterialGalleryWork {
   source: string
   category: string
   tags: string[]
+  imageUrl?: string
+  original?: {
+    appId: number
+    bindTime: string
+    categoryId: number
+    categoryName: string
+    fileId: number
+    format: string
+    label: string
+    sort: number
+    type: string
+    uploadTime: string
+    boardWidth: number
+    boardHeight: number
+    imageWidth: number
+    imageHeight: number
+  }
 }
 
 export interface MaterialGalleryListResponse {

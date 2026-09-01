@@ -24,6 +24,7 @@ export const MATERIAL_SOURCE_OPTIONS = [
 ] as const
 
 export const MATERIAL_CATEGORY_OPTIONS = [
+  'PixDotDot',
   '宝可梦',
   '动漫',
   '游戏',
@@ -69,6 +70,12 @@ export function validateMaterialGalleryWork(work: MaterialGalleryWork) {
   }
   if (!work.title.trim()) {
     throw new Error('素材标题不能为空')
+  }
+  if (work.imageUrl) {
+    if (work.palette.length || work.keys.length || work.grid) {
+      throw new Error('原图素材不应包含预生成像素矩阵')
+    }
+    return
   }
   if (work.palette.length === 0 || work.palette.length > 255) {
     throw new Error('素材色盘数量必须在 1 到 255 之间')

@@ -13,7 +13,7 @@ type GalleryApiGlobal = typeof globalThis & {
 }
 
 interface OfflineMaterialGalleryPackage {
-  schemaVersion: 1
+  schemaVersion: 1 | 2
   archiveTotal: number
   bundledTotal: number
   works: MaterialGalleryListResponse['works']
@@ -57,7 +57,7 @@ async function requestGalleryJson<T>(baseUrl: string, path: string) {
 function isMaterialGalleryWork(value: unknown): value is MaterialGalleryWork {
   if (!value || typeof value !== 'object') return false
   const work = value as Partial<MaterialGalleryWork>
-  return Boolean(
+  const baseValid = Boolean(
     (work.v === 1 || work.v === 2) &&
       work.access === 'public' &&
       Number.isInteger(work.id) &&
@@ -67,20 +67,26 @@ function isMaterialGalleryWork(value: unknown): value is MaterialGalleryWork {
       Number(work.width) > 0 &&
       Number.isInteger(work.height) &&
       Number(work.height) > 0 &&
-      Array.isArray(work.palette) &&
-      work.palette.length > 0 &&
-      work.palette.every((color) => /^#[0-9a-f]{6}$/i.test(color)) &&
-      Array.isArray(work.keys) &&
-      work.keys.length === work.palette.length &&
-      work.keys.every((key) => typeof key === 'string') &&
-      typeof work.grid === 'string' &&
-      work.grid.length === Number(work.width) * Number(work.height) * 2 &&
-      /^(?:[0-9a-f]{2})+$/i.test(work.grid) &&
       typeof work.createdAt === 'string' &&
       typeof work.source === 'string' &&
       typeof work.category === 'string' &&
       Array.isArray(work.tags) &&
       work.tags.every((tag) => typeof tag === 'string')
+  )
+  if (!baseValid || !Array.isArray(work.palette) || !Array.isArray(work.keys)) {
+    return false
+  }
+  if (typeof work.imageUrl === 'string' && work.imageUrl) {
+    return work.palette.length === 0 && work.keys.length === 0 && work.grid === ''
+  }
+  return Boolean(
+    work.palette.length > 0 &&
+      work.palette.every((color) => /^#[0-9a-f]{6}$/i.test(color)) &&
+      work.keys.length === work.palette.length &&
+      work.keys.every((key) => typeof key === 'string') &&
+      typeof work.grid === 'string' &&
+      work.grid.length === Number(work.width) * Number(work.height) * 2 &&
+      /^(?:[0-9a-f]{2})+$/i.test(work.grid)
   )
 }
 
@@ -119,7 +125,7 @@ async function loadOfflineGallery() {
     const payload = APK_MATERIAL_GALLERY as OfflineMaterialGalleryPackage
     offlineGalleryPromise = Promise.resolve(payload).then((value) => {
       if (
-        value.schemaVersion !== 1 ||
+        ![1, 2].includes(value.schemaVersion) ||
         !Array.isArray(value.works) ||
         value.works.length !== value.bundledTotal ||
         !value.works.every(isMaterialGalleryWork)
